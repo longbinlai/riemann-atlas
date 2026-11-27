@@ -20,6 +20,7 @@
       <div class="compass-place"><small id="place-label"></small><strong id="place-title"></strong></div>
       <div class="atlas-travel"><button id="travel-back" type="button">← 上一步</button><a id="travel-start" href="./?lang=zh&amp;step=scope&amp;view=overview">全图起点</a></div>
     </section>
+    <div class="source-route" id="source-route" hidden></div>
     <div class="lens-bar" id="lens-bar" hidden><div id="lens-options"></div><p id="lens-help"></p></div>
     <section class="console">
       <div class="viewport" id="map" tabindex="-1" data-label="map">
@@ -44,13 +45,6 @@
           </defs>
           <g id="lines"></g><g id="stars"></g>
         </svg>
-        <div id="compact-map" class="compact-map" hidden>
-          <label id="compact-chapter" class="compact-chapter" hidden>
-            <span data-word="chapterPicker">章节</span>
-            <select id="chapter-picker"></select>
-          </label>
-          <div id="compact-graph" class="compact-graph"></div>
-        </div>
         <div class="chart-footer">
           <div class="legend" id="legend"></div>
           <button id="ancestry" hidden aria-pressed="false"></button>

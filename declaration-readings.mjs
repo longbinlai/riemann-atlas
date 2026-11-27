@@ -1,5 +1,13 @@
 // Names identify declarations in the Lean revisions recorded by the atlas.
 export const declarationReadings = {
+  "New.SiegelWeil.rallis_inner_product_cosetTerm": [
+    "在指定的酉群和 sharp 数据下，提升后两个形式的内积可以写成加权陪集求和。取两个形式相同就给出提升后范数的平方。",
+    "For the specified unitary groups and sharp data, the inner product of two lifted forms is a weighted coset sum. Taking the two forms equal gives the squared norm of a lift.",
+  ],
+  "New.Data.exists_hasSum_rallisTerm_inner_singleLift": [
+    "把 Rallis 的陪集公式用于证明中的一次具体提升，得到该提升的 Gram 配对。后续代码再由这项计算求提升的伴随与范数。",
+    "Apply the coset form of Rallis’s formula to one lift in the proof to compute its Gram pairing. The subsequent argument uses that calculation to estimate the lift through its adjoint.",
+  ],
   "New.Data.seesaw_identity": [
     "同一个自守形式可以沿两条提升链计算。选好平移后，两次计算只差一个非零常数，于是可以在容易估计的一侧计算，再把结果带回原来的形式。",
     "There are two ways to lift the same automorphic form. With suitable translates, the two answers differ by one nonzero scalar. This lets the proof estimate a lift on the side where its size is easier to control.",

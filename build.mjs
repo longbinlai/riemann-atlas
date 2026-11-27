@@ -8,7 +8,7 @@ import neug from "@neug-ai/neug";
 import { steps, exportsLean, snapshot, noteUrl, upstream } from "./reading.mjs";
 import { additional, primary, supplements } from "./sources.mjs";
 import { proofs } from "./proof-details.mjs";
-import { explicitInputs, paperRoles, namedInputs } from "./result-links.mjs";
+import { explicitInputs, paperRoles, namedInputs, statementRoles } from "./result-links.mjs";
 import { addFormalEvidence } from "./lean-evidence.mjs";
 import { reflectionLemmas, readCompiledUses } from "./compiled-evidence.mjs";
 import { transitions } from "./route-transitions.mjs";
@@ -188,9 +188,11 @@ for (const [i, id] of [...ordered].entries()) {
   });
   edge(item.id, "ref:zhang-note", "note");
   for (const statement of noteStatements) {
-    const id = "note:" + statement.label.split(" ")[1];
+    const number = statement.label.split(" ")[1];
+    const id = "note:" + number;
     put(id, "result", { ...statement, title: statement.label, work: "ref:zhang-note" });
     edge(item.id, id, "discusses", "p. " + statement.page);
+    for (const text of statementRoles[number] || []) edge(item.id, id, "discusses", text);
     edge(id, "ref:zhang-note", "published-in", "p. " + statement.page);
   }
   for (const [name] of item.lean) edge(item.id, "lean:" + name, "maps-to");
@@ -218,13 +220,14 @@ for (const item of steps) for (const dependency of item.requires) edge(dependenc
 for (const item of namedInputs) {
   const key = "method:" + item.id;
   put(key, "method", { title: item.title, role: item.role });
-  for (const [step, page] of item.mentions) {
+  for (const [step, page, explanation] of item.mentions) {
     for (const paper of item.papers) {
       const citation = links.get(JSON.stringify([step, "ref:" + paper, "cites"]));
       if (!citation?.details.some(d => d.split(" · ")[0] === "p. " + page)) throw new Error("Missing source for " + key);
       edge(key, "ref:" + paper, "documented-in");
     }
     edge(step, key, "named-input", "p. " + page);
+    for (const text of explanation || []) edge(step, key, "named-input", text);
   }
 }
 const exportsWithAnchors = exportsLean.map(([name, title]) => ({ ...anchor("Main", name), title }));
@@ -247,11 +250,16 @@ for (const {name, module, caller, line} of compiled.uses) {
   edge("decl:"+name,"lean:"+file,"declared-in");
   edge("decl:"+name,"decl:"+caller,"compiler-reference",blob("src/New/Main.lean",line));
 }
-for (const [input, conclusion, page, zh, en] of explicitInputs) {
+for (const [input, conclusion, page, zh, en, ...additionalPages] of explicitInputs) {
   const label = nodes.get("note:" + input).title;
   if (!pdfPages[page - 1].includes(label)) throw new Error("Missing proof citation " + label);
   edge("note:" + input, "note:" + conclusion, "used-in", "p. " + page);
   links.get(JSON.stringify(["note:" + input, "note:" + conclusion, "used-in"])).details.push(zh, en);
+  for (const extra of additionalPages) {
+    const target = nodes.get("note:" + conclusion).title;
+    if (!pdfPages[extra - 1].includes(target)) throw new Error("Missing proof passage " + target);
+    edge("note:" + input, "note:" + conclusion, "used-in", "p. " + extra);
+  }
 }
 
 const repoReferences = readSnapshot("REFERENCES.md");

@@ -67,7 +67,7 @@ export const steps = [
     pair("扭曲的提升链及经过控制的投影分母。", "Twisted lift chains and controlled projection denominators."),
     pair("交换恒等式转移周期，范数公式给出 L 值和局部因子，乘积公式把各地的大小合并。精简版将这些输入组织为定理 C，限制同一个格的协体积与指标。", "Exchange identities transfer periods, norm formulas supply L-values and local factors, and the product formula combines the places. The condensed proof packages these inputs as Theorem C, bounding covolume and index for the same lattice."),
     pair("提取与上界共有的主项。", "Extract the main term shared with the upper bound."),
-    [["New/Determinant/Chain/NormOfChain"], ["New/Determinant/Twist/LongForms", "integral_forms_long"]], ["lattices", "denominator-total"]),
+    [["New/Determinant/Chain/NormOfChain"], ["New/Determinant/Norms/AdjointThetaLift", "exists_hasSum_rallisTerm_inner_singleLift"], ["New/Determinant/Twist/LongForms", "integral_forms_long"]], ["lattices", "denominator-total"]),
   step("cancel", "4.6", [52, 53], "arithmetic", pair("对消主项", "Cancel the main term"),
     pair("短形式、足够多的形式、整形式的下界与素数和计算。", "Short forms, enough forms, the lower bound for integral forms and the prime-sum calculation."),
     pair("在上下界中用相同的主项，并对近满秩族的秩损失计入误差。主项消失后，剩余量被误差预算所约束。", "Use a common main term in both inequalities and account for the rank lost by the nearly full-rank family. The error budget bounds the remainder after cancellation."),

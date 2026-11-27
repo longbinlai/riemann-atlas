@@ -1,5 +1,6 @@
 import { words, reviews, chapters } from "./locale.js";
 import { drawSpectrum } from "./spectrum.js";
+import { proofReturnPath } from "./navigation.js";
 
 const $ = id => document.getElementById(id);
 const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -14,8 +15,9 @@ let language = query.get("lang") === "en" ? "en" : "zh";
 const translate = pair => pair?.[language === "en" ? 1 : 0] ?? "";
 const t = key => translate(words[key]) || key;
 const label = node => typeof node.title === "object" ? node.title[language] : node.title;
-let graphData, nodes, steps, entries, outgoing, incoming;
+let graphData, nodes, steps, entries, outgoing, incoming, feedEdges;
 let selected = "";
+let returnPath = [];
 let view = "list";
 let limit = 15;
 let renderedChapter = "";
@@ -36,8 +38,17 @@ function updateUrl(hash = location.hash) {
   query.set("lang", language);
   history.replaceState(null, "", "?" + query + hash);
 }
-function select(id, { scroll = false, focus = false } = {}) {
+function select(id, { scroll = false, focus = false, traceInput = false } = {}) {
   if (nodes.get(id)?.kind !== "step") return;
+  if (id !== selected) {
+    const parent = returnPath.indexOf(id);
+    if (parent !== -1) returnPath = returnPath.slice(0, parent);
+    else if (traceInput && feedEdges.some((edge) => edge.from === id && edge.to === selected))
+      returnPath.push(selected);
+    else returnPath = [];
+    if (returnPath.length) query.set("return", returnPath.join(","));
+    else query.delete("return");
+  }
   selected = id;
   query.set("step", id);
   updateUrl(scroll ? "#route" : location.hash);
@@ -45,7 +56,7 @@ function select(id, { scroll = false, focus = false } = {}) {
   if (scroll) $("route").scrollIntoView({ block: "start" });
   if (focus) $("detail").querySelector("h3").focus();
 }
-const stepButton = step => `<button class="chip" data-step="${step.id}">${number(step.order)} · ${safe(label(step))}</button>`;
+const stepButton = (step, traceInput = false) => `<button class="chip" data-step="${step.id}"${traceInput ? " data-input" : ""}>${number(step.order)} · ${safe(label(step))}</button>`;
 const sourceLinks = ref => [
   ref.url ? external(ref.url, t("material")) : safe(t("noDirect")),
   ref.recordUrl ? external(ref.recordUrl, t("citationRecord")) : "",
@@ -131,8 +142,10 @@ function renderScaling() {
 
 function renderStep() {
   const step = nodes.get(selected);
+  const parent = nodes.get(returnPath.at(-1));
   const back = new URLSearchParams({ lang: language, step: selected });
-  for(const key of ["view","lens","return"]) if(query.get(key) && (key==="view"||selected===query.get("step"))) back.set(key,query.get(key));
+  for (const key of ["view", "lens"]) if (query.has(key)) back.set(key, query.get(key));
+  if (returnPath.length) back.set("return", returnPath.join(","));
   if (query.get("map") === "sources") back.set("map", "sources");
   if (query.get("star") && selected === query.get("origin")) back.set("star", query.get("star"));
   $("atlas-back").href = "./?" + back;
@@ -140,20 +153,21 @@ function renderStep() {
   $("reader-start").textContent = language==="zh"?"全图起点":"Map start";
   renderChapter(step);
   const inputs = (incoming.get(step.id) || []).filter(edge => edge.relation === "feeds").map(edge => nodes.get(edge.from));
-  const outputs = (outgoing.get(step.id) || []).filter(edge => edge.relation === "feeds").map(edge => nodes.get(edge.to));
+  const outputs = parent ? [] : (outgoing.get(step.id) || []).filter(edge => edge.relation === "feeds").map(edge => nodes.get(edge.to));
   const related = new Set([...inputs, ...outputs].map(node => node.id));
   for (const button of document.querySelectorAll("#graph [data-step], #sequence [data-step]")) {
     button.setAttribute("aria-pressed", button.dataset.step === step.id);
     button.classList.toggle("related", related.has(button.dataset.step));
   }
   for (const path of $("graph").querySelectorAll(".edge")) {
-    path.classList.toggle("active", path.dataset.from === step.id || path.dataset.to === step.id);
+    path.classList.toggle("active", path.dataset.to === step.id || (!parent && path.dataset.from === step.id));
   }
   for (const id of ["graph", "sequence"]) keepVisible($(id), $(id).querySelector('[aria-pressed="true"]'));
   $("step-index").textContent = `${number(step.order)} / ${number(steps.length)}`;
   $("route-progress").firstElementChild.style.width = (step.order / steps.length * 100) + "%";
   $("previous").disabled = step.order === 1;
   $("next").disabled = step.order === steps.length;
+  $("previous").hidden = $("next").hidden = Boolean(parent);
   const citations = (outgoing.get(step.id) || []).filter(edge => edge.relation === "cites");
   const citeList = citations.map(edge => {
     const ref = nodes.get(edge.to);
@@ -163,9 +177,12 @@ function renderStep() {
   const lean = step.lean.map(anchor => external(anchor.url, anchor.declaration || anchor.name, "chip")).join("");
   if (view === "sources") renderEvidence(step, citations, lean);
   const pageLabel = step.pages[0] === step.pages[1] ? "p. " + step.pages[0] : "pp. " + step.pages.join("–");
-  const following = steps[step.order];
-  const dependency = (many, key) => many.length ? `<details class="source-accordion"><summary>${t(key)} · ${many.length}</summary><div class="chips">${many.map(stepButton).join("")}</div></details>` : "";
-  $("detail").innerHTML = `<div class="step-code" style="--lane:${laneColors[step.lane]}"><span>${number(step.order)} · ${t(step.lane)}</span><span>§${step.section} · ${pageLabel}</span></div>
+  const following = parent ? null : steps[step.order];
+  const dependency = (many, key) => many.length ? `<details class="source-accordion"><summary>${t(key)} · ${many.length}</summary><div class="chips">${many.map(node => stepButton(node, key === "prerequisites")).join("")}</div></details>` : "";
+  const resume = parent
+    ? `<p><button class="chip" data-step="${parent.id}">← ${language === "zh" ? "回到第 " + parent.order + " 步" : "Back to step " + parent.order} · ${safe(label(parent))}</button></p>`
+    : "";
+  $("detail").innerHTML = `${resume}<div class="step-code" style="--lane:${laneColors[step.lane]}"><span>${number(step.order)} · ${t(step.lane)}</span><span>§${step.section} · ${pageLabel}</span></div>
     <h3 tabindex="-1">${safe(label(step))}</h3>
     <p>${safe(translate(step.explainer))}</p>
     <dl>${["input", "idea", "output"].map(key => `<dt>${t(key)}</dt><dd>${safe(step[key][language])}</dd>`).join("")}</dl>
@@ -277,6 +294,7 @@ try {
   const response = await fetch("./graph.json");
   if (!response.ok) throw new Error("Graph HTTP " + response.status);
   graphData = await response.json();
+  feedEdges = graphData.edges.filter(edge => edge.relation === "feeds");
   nodes = new Map(graphData.nodes.map(node => [node.id, node]));
   steps = graphData.nodes.filter(node => node.kind === "step").sort((a, b) => a.order - b.order);
   entries = graphData.nodes.filter(node => ["reference", "lean"].includes(node.kind));
@@ -289,6 +307,7 @@ try {
     incoming.get(edge.to).push(edge);
   }
   selected = nodes.get(query.get("step"))?.kind === "step" ? query.get("step") : steps[0].id;
+  returnPath = proofReturnPath(query.get("return"), selected, feedEdges);
   $("stepCount").textContent = steps.length;
   $("moduleCount").textContent = entries.filter(node => node.kind === "lean").length;
   $("refCount").textContent = entries.filter(node => node.category === "note-reference").length;
@@ -318,6 +337,7 @@ try {
       const narrow = matchMedia("(max-width: 750px)").matches;
       select(target.dataset.step, {
         scroll: Boolean(target.closest("#results")),
+        traceInput: target.hasAttribute("data-input"),
         focus: Boolean(target.dataset.focus || target.closest("#detail") || (narrow && target.closest("#sequence")))
       });
       if (narrow && target.classList.contains("chapter")) document.querySelector(".workbench").scrollIntoView({ block: "start" });

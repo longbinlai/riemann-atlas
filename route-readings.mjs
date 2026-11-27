@@ -101,8 +101,8 @@ export const noteReadings = {
     "This is the target of the note. For every primitive Dirichlet character, zeros of its L-function with real part between 0 and 1 should lie on the middle line. Proposition 2.3 explains which prime-sum estimate would imply this."
   ],
   "note:1.2": [
-    "无论正数 η 取多小、起点 A 选多远，都能在 A 以外找到一段 [Y, Y^(3/2)]，其上每一点都满足 𝒢ψ(x) ≤ x^(1/2+η)。只控制上方且区间可以有空隙，这正是命题 2.1 要处理的难点。",
-    "For any positive η and however far out you start, there is an interval [Y, Y^(3/2)] on which 𝒢ψ(x) ≤ x^(1/2+η) at every point. The estimate gives only an upper bound and allows gaps between intervals. Proposition 2.1 explains why that suffices."
+    "无论正数 η 取多小、起点 A 选多远，都能在 A 以外找到一段 [Y, Y^(3/2)]，其上每一点都满足 𝒢ψ(x) ≤ x^(1/2+η)。命题 2.3 把这个上界作为式 (1.2) 代入，并用命题 2.1 排除临界线右侧的零点。",
+    "For any positive η and however far out you start, there is an interval [Y, Y^(3/2)] on which 𝒢ψ(x) ≤ x^(1/2+η) at every point. Proposition 2.3 takes this bound as (1.2) and applies Proposition 2.1 to exclude zeros to the right of the critical line."
   ],
   "note:2.1": [
     "把一组修正素数和的实部按正权相加。若能找到任意远的长区间，使这个和在整段都不超过 Cx^ϑ，那么组内各 L 函数在 Re(s)>ϑ 处无零点，ζ 在 1 的极点单独处理。这一步把实变量的不等式变成复零点的位置限制。",

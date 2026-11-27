@@ -2,6 +2,20 @@
 // qualified declarations inside a namespace and dot-notation at the call site.
 export const formalNodes = [
   [
+    "New.SiegelWeil.rallis_inner_product_cosetTerm",
+    "Lib/SiegelWeil/RallisInner/SharpData",
+    "rallis_inner_product_cosetTerm",
+    "Rallis 内积公式的陪集形式",
+    "Rallis inner product formula over cosets",
+  ],
+  [
+    "New.Data.exists_hasSum_rallisTerm_inner_singleLift",
+    "New/Determinant/Norms/AdjointThetaLift",
+    "exists_hasSum_rallisTerm_inner_singleLift",
+    "用 Rallis 公式计算单次提升的 Gram 配对",
+    "Compute the Gram form of one lift with Rallis’s formula",
+  ],
+  [
     "New.eventually_primeRemainder_le_mul_rpow",
     "New/Reduction/OneSidedBound",
     "eventually_primeRemainder_le_mul_rpow",
@@ -174,6 +188,7 @@ export const formalNodes = [
 // Every pair must occur in the consumer's proof body in the pinned source.
 // The build records the line of the actual use, separate from the declaration.
 export const calls = [
+  ["New.SiegelWeil.rallis_inner_product_cosetTerm", "New.Data.exists_hasSum_rallisTerm_inner_singleLift"],
   [
     "New.Data.isSpread_goodPoincare",
     "New.Data.exists_le_finrank_iSup_range_normalizedPoincare",
@@ -238,6 +253,11 @@ export function addFormalEvidence({
     edge("decl:" + decl, "lean:" + name, "declared-in");
   }
   for (const item of exportsWithAnchors) records.set(item.declaration, item);
+  edge("method:rallis", "decl:New.SiegelWeil.rallis_inner_product_cosetTerm", "formalizes-method");
+  edge("lower", "method:rallis", "uses-method",
+    "范数估计分支在 Lean 中调用 Rallis 型公式，计算单次提升的 Gram 配对。这个局部计算用于提升链的范数估计。");
+  edge("lower", "method:rallis", "uses-method",
+    "The norm-estimate branch calls a Rallis-type formula in Lean to compute the Gram form of a single lift. This local calculation is used in estimating the norm of the lift chain.");
   for (const step of [...nodes.values()].filter((n) => n.kind === "step")) {
     for (const a of step.lean.filter((a) => a.declaration)) {
       const entry = [...records].find(([, r]) => r.url === a.url);

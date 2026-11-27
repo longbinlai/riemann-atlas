@@ -24,6 +24,15 @@ export const paperTopics = {
   ],
   "Zha95:Theorem-5.2": ["逐次极小值", "Successive minima"],
 };
+export function proofReturnPath(value, step, feeds) {
+  const path = [];
+  for (const parent of (value || "").split(",").reverse()) {
+    if (!feeds.some((edge) => edge.from === step && edge.to === parent)) break;
+    path.unshift(parent);
+    step = parent;
+  }
+  return path;
+}
 export function lensOf(edge) {
   switch (edge.relation) {
     case "note":
@@ -46,8 +55,8 @@ export function lensOf(edge) {
 }
 export const lensHints = {
   note: [
-    "沿 Robin Zhang 的页码阅读这一段论证。",
-    "Follow this part of the argument in Robin Zhang’s note.",
+    "查看 Robin Zhang 笔记里的编号陈述、相互用途和原文页码。",
+    "See numbered statements, how the note uses them, and where they appear.",
   ],
   paper: [
     "定位引用的作品、编号结果及出现位置。",
@@ -93,6 +102,7 @@ export function relationship(edge, a, b, lang, title) {
           "”.",
       );
     case "discusses":
+      if (edge.details.length >= 3) return pick(edge.details[1], edge.details[2]);
       return pick(
         "读「" + A + "」时，可在笔记中对照「" + B + "」的陈述和论证。",
         "When reading “" +
@@ -102,6 +112,7 @@ export function relationship(edge, a, b, lang, title) {
           "” in the note.",
       );
     case "named-input":
+      if (edge.details.length >= 3) return pick(edge.details[1], edge.details[2]);
       return pick(
         "Robin Zhang 在" +
           at +
@@ -117,6 +128,13 @@ export function relationship(edge, a, b, lang, title) {
           "” on " +
           at +
           ".",
+      );
+    case "uses-method":
+      return pick(edge.details[0], edge.details[1]);
+    case "formalizes-method":
+      return pick(
+        "打开「" + B + "」，查看精简版 Lean 如何陈述「" + A + "」。",
+        "Open “" + B + "” to see how the condensed Lean proof states its version of “" + A + "”.",
       );
     case "cites":
       return pick(
