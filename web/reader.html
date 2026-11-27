@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080912">
+  <meta name="description" content="沿着 Lean、原论文和 Robin Zhang 的笔记，探索 Alpöge–Claude 的黎曼猜想证明。">
+  <title>黎曼证明图谱 · Riemann Proof Atlas</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">跳到内容</a>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="wordmark" id="atlas-back" href="./"><span class="brand-icon" aria-hidden="true">ζ</span><span id="back-label">返回星图</span> ↗</a>
+      <a id="reader-start" class="text-link" href="./?lang=zh&amp;step=scope&amp;view=overview">全图起点</a><nav aria-label="Sections"><a href="#route" data-i18n="routeNav">证明路线</a><a href="#library" data-i18n="libraryNav">论文与代码</a><a href="#audit" data-i18n="auditNav">核对记录</a></nav>
+      <button class="locale" id="locale" type="button" aria-label="Switch to English">EN <span>↗</span></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero-shell" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero wrap">
+        <div class="hero-copy">
+        <p class="eyebrow"><span class="signal"></span><span data-i18n="heroKicker">2026 形式化证明 · RH / Dirichlet GRH</span></p>
+        <h1 id="hero-title"><span data-i18n="heroLine1">黎曼猜想</span><em data-i18n="heroLine2">证明图谱</em></h1>
+        <p class="lead" data-i18n="heroLead">从素数幂出发，经由 theta 提升与 Galois 上同调，读懂 Alpöge–Claude 的 Lean 证明怎样把零点约束在临界线上。</p>
+        <div class="hero-actions"><a class="button primary" href="#route" data-i18n="start">沿证明路线探索 ↓</a><a class="button secondary" href="#library" data-i18n="browse">查找论文 ↗</a></div>
+        <p class="credit" data-i18n="heroCredit">来源考据基于 Robin Zhang 的初步笔记（v2）。</p>
+        </div>
+        <figure class="hero-figure">
+          <canvas id="spectrum" width="620" height="500" aria-hidden="true"></canvas>
+          <div class="plot-meta"><span><i></i> <span data-i18n="critical">临界线</span></span><b>Re(s) = ½</b></div>
+          <div class="zero-control">
+            <button id="zero-prev" type="button" data-i18n-label="zeroPrev">‹</button>
+            <output id="zero-value"></output>
+            <button id="zero-next" type="button" data-i18n-label="zeroNext">›</button>
+          </div>
+          <figcaption><a href="https://www.lmfdb.org/zeros/zeta/" target="_blank" rel="noopener noreferrer" data-i18n="spectrumCaption">ζ 的前若干非平凡零点 · LMFDB ↗</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="wrap metrics" id="metrics" aria-label="Graph metrics">
+      <div><strong id="stepCount">—</strong><span data-i18n="stepMetric">导览步骤</span></div>
+      <div><strong id="moduleCount">—</strong><span data-i18n="moduleMetric">Lean 模块</span></div>
+      <div><strong id="refCount">—</strong><span data-i18n="refMetric">笔记书目</span></div>
+      <div class="engine"><a href="https://github.com/alibaba/neug" target="_blank" rel="noopener"><span>POWERED BY</span><img src="./neug-logo.png" alt="NeuG" width="80" height="32"></a><span id="engineVersion">Node.js</span></div>
+    </section>
+    <section class="wrap section" id="route" aria-labelledby="route-title">
+      <div class="section-head">
+        <div><p class="eyebrow">01 / PROOF ROUTE</p><h2 id="route-title" data-i18n="routeTitle">走进证明</h2></div>
+        <p data-i18n="routeLead">沿依赖方向阅读，或在图中选择节点。每一步都可打开笔记页码、Lean 位置和相关文献。</p>
+      </div>
+      <div id="chapters" class="chapters" role="group" data-i18n-label="chapters"></div>
+      <div class="workbench">
+        <div class="workbar">
+          <div class="segmented" role="group" aria-label="Proof view">
+            <button id="list-mode" aria-pressed="true" data-i18n="listMode">逐步阅读</button>
+            <button id="graph-mode" aria-pressed="false" data-i18n="graphMode">依赖图</button>
+            <button id="sources-mode" aria-pressed="false" data-i18n="sourcesMode">来源图</button>
+          </div>
+          <div class="step-controls"><button id="previous" aria-label="Previous step">←</button><output id="step-index"></output><button id="next" aria-label="Next step">→</button></div>
+        </div>
+        <div class="progress" id="route-progress" aria-hidden="true"><span></span></div>
+        <div class="work-grid" data-view="list">
+          <div class="graph-area">
+            <div class="legend" id="legend"></div>
+            <div class="graph-scroll" id="graph" tabindex="0" data-i18n-label="graphMode" hidden></div>
+            <div class="sequence" id="sequence"></div>
+            <div class="source-map" id="source-map" hidden></div>
+          </div>
+          <article id="detail" class="detail" aria-live="polite"><p data-i18n="loading">正在加载图谱…</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="wrap section" id="library" aria-labelledby="library-title">
+      <div class="section-head">
+        <div><p class="eyebrow">02 / SOURCE INDEX</p><h2 id="library-title" data-i18n="libraryTitle">论文与代码</h2></div>
+        <p data-i18n="libraryLead">按作者、题名、引用编号或 Lean 模块搜索。点开条目可追踪引用与依赖。</p>
+      </div>
+      <div class="index-panel">
+        <div class="index-controls">
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" autocomplete="off" data-i18n-label="search" data-i18n-placeholder="search"></label>
+          <select id="filter" data-i18n-label="filter">
+            <option value="note-reference" data-i18n="noteReferences">笔记书目</option><option value="lean-reference" data-i18n="leanReferences">Lean 文献索引</option><option value="lean" data-i18n="leanModules">Lean 模块</option><option value="record" data-i18n="records">版本与核验</option><option value="all" data-i18n="all">全部</option>
+          </select>
+        </div>
+        <p id="result-count" role="status"></p>
+        <div id="results" class="results"></div>
+        <button id="more" class="button secondary" type="button" data-i18n="more" hidden>加载更多 ↓</button>
+      </div>
+    </section>
+    <section class="wrap section" id="audit" aria-labelledby="audit-title">
+      <div class="section-head">
+        <div><p class="eyebrow">03 / PROVENANCE</p><h2 id="audit-title" data-i18n="auditTitle">核对记录</h2></div>
+        <p data-i18n="auditLead">从人类可读的解释追到定理声明、核验记录与历史文献。</p>
+      </div>
+      <div class="audit-grid" id="audit-content"></div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <p><a class="wordmark" href="#main"><span class="brand-icon" aria-hidden="true">ζ</span> RIEMANN <b>ATLAS</b></a></p>
+    <p data-i18n="footerCredit">感谢 Robin Zhang 对证明来源、数学历史与贡献者的梳理。</p>
+    <a href="./graph.json" data-i18n="downloadGraph">查看图谱数据 ↗</a>
+  </footer>
+  <noscript><p class="wrap">本网站需要 JavaScript 加载图谱。 JavaScript is required to load the graph.</p></noscript>
+</body>
+</html>

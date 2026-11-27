@@ -1,0 +1,76 @@
+{
+  "snapshot": "884e2d0174803658e0acfbf795410576892d140f",
+  "tree": "5eb89ceaf730d44be571c2537ae64e84b1448a56",
+  "toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "modules": 801,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "exports": [
+    "riemannHypothesis",
+    "riemannZeta_eq_zero_re",
+    "LFunction_ne_zero_of_half_lt_re",
+    "LFunction_eq_zero_re",
+    "LFunction_eq_zero_re_of_isPrimitive"
+  ],
+  "artifactDigest": "sha256:10524ae1bdda3aeef1d54323bf118df52a07eb4f0145a2b82a79c406a3c2deb3",
+  "run": "https://github.com/leanprover-community/riemann-hypothesis/actions/runs/45846230103/job/140000508411",
+  "artifact": "https://github.com/leanprover-community/riemann-hypothesis/actions/runs/45846230103/artifacts/15130194169",
+  "compiled": {
+    "module": "New.Main",
+    "digest": "719ad8c48b1870bb034d521fab55e404db49a7b7c494d08771ed59a4de7a048d",
+    "uses": [
+      {
+        "name": "Complex.Gammaℝ_eq_zero_iff",
+        "module": "Mathlib.Analysis.SpecialFunctions.Gamma.Deligne",
+        "caller": "New.zeta_zeros_on_line",
+        "line": 44,
+        "column": 68
+      },
+      {
+        "name": "completedRiemannZeta_one_sub",
+        "module": "Mathlib.NumberTheory.LSeries.RiemannZeta",
+        "caller": "New.zeta_zeros_on_line",
+        "line": 44,
+        "column": 38
+      },
+      {
+        "name": "riemannZeta_def_of_ne_zero",
+        "module": "Mathlib.NumberTheory.LSeries.RiemannZeta",
+        "caller": "New.zeta_zeros_on_line",
+        "line": 44,
+        "column": 10
+      },
+      {
+        "name": "riemannZeta_zero",
+        "module": "Mathlib.NumberTheory.LSeries.RiemannZeta",
+        "caller": "New.zeta_zeros_on_line",
+        "line": 42,
+        "column": 63
+      },
+      {
+        "name": "TauCeti.zeroFreeRightOf_iff",
+        "module": "TauCeti.Analysis.Meromorphic.ZeroFree",
+        "caller": "New.zeros_on_line",
+        "line": 34,
+        "column": 10
+      },
+      {
+        "name": "DirichletCharacter.meromorphicOrderAt_LFunction_pos_iff",
+        "module": "TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic",
+        "caller": "New.zeros_on_line",
+        "line": 35,
+        "column": 19
+      },
+      {
+        "name": "DirichletCharacter.zeroFreeRightOf_one_half_LFunction_iff_re_eq_one_half",
+        "module": "TauCeti.NumberTheory.DirichletCharacter.LFunction.ZeroReflection",
+        "caller": "New.zeros_on_line",
+        "line": 33,
+        "column": 24
+      }
+    ]
+  }
+}
