@@ -27,15 +27,15 @@ export function drawSpectrum(canvas, previous, next, output) {
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const background = ctx.createLinearGradient(0, 0, width, height);
-    background.addColorStop(0, "#0b0c1c55");
-    background.addColorStop(.55, "#16123328");
-    background.addColorStop(1, "#080d1c70");
+    background.addColorStop(0, "#14171566");
+    background.addColorStop(.55, "#332b2128");
+    background.addColorStop(1, "#14171570");
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
     const bloom = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 265);
-    bloom.addColorStop(0, "#654ac154");
-    bloom.addColorStop(.5, "#46339738");
-    bloom.addColorStop(1, "#090e1d00");
+    bloom.addColorStop(0, "#9e764c32");
+    bloom.addColorStop(.5, "#9e764c19");
+    bloom.addColorStop(1, "#332b2100");
     ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, width, height);
     for (const [x, y, brightness] of stars) {
@@ -46,12 +46,12 @@ export function drawSpectrum(canvas, previous, next, output) {
     const xStart = 125, xEnd = 545, yStart = 53, yEnd = 451;
     const xFor = re => xStart + (xEnd - xStart) * re;
     const yFor = im => centerY - im * 2.47;
-    ctx.fillStyle = "#8a71ff0c";
+    ctx.fillStyle = "#e5bb8010";
     ctx.fillRect(xStart, yStart, xEnd - xStart, yEnd - yStart);
     ctx.lineWidth = 1;
     for (let i = 0; i <= 10; i++) {
       const x = xFor(i / 10);
-      ctx.strokeStyle = i === 0 || i === 10 ? "#7769a65c" : "#8277bc21";
+      ctx.strokeStyle = i === 0 || i === 10 ? "#b7bbb054" : "#b7bbb029";
       ctx.beginPath();
       ctx.moveTo(x, yStart);
       ctx.lineTo(x, yEnd);
@@ -61,35 +61,35 @@ export function drawSpectrum(canvas, previous, next, output) {
     ctx.textAlign = "right";
     for (let im = -80; im <= 80; im += 10) {
       const y = yFor(im);
-      ctx.strokeStyle = im === 0 ? "#a09ac475" : "#8277bc21";
+      ctx.strokeStyle = im === 0 ? "#b7bbb075" : "#b7bbb029";
       ctx.beginPath();
       ctx.moveTo(xStart, y);
       ctx.lineTo(xEnd, y);
       ctx.stroke();
       if (im % 20 === 0) {
-        ctx.fillStyle = "#a8a3c8";
+        ctx.fillStyle = "#b7bbb0";
         ctx.fillText(String(im), xStart - 11, y + 3);
       }
     }
-    ctx.fillStyle = "#d0c6f3";
+    ctx.fillStyle = "#d9d6cc";
     ctx.fillText("Im(s)", xStart - 13, yStart - 10);
     ctx.textAlign = "center";
     for (const re of [0, .25, .5, .75, 1]) {
-      ctx.fillStyle = re === .5 ? "#9bffe7" : "#b7accf";
+      ctx.fillStyle = re === .5 ? "#e5bb80" : "#b7bbb0";
       ctx.fillText(String(re), xFor(re), 472);
     }
     ctx.textAlign = "left";
-    ctx.fillStyle = "#c4bbdf";
+    ctx.fillStyle = "#d9d6cc";
     ctx.fillText("Re(s)", xEnd + 14, 472);
 
     const ray = ctx.createLinearGradient(centerX, yStart, centerX, yEnd);
-    ray.addColorStop(0, "#b2feeb18");
-    ray.addColorStop(.32, "#a294ff");
-    ray.addColorStop(.52, "#c0ffec");
-    ray.addColorStop(.79, "#a294ff");
-    ray.addColorStop(1, "#b2feeb18");
+    ray.addColorStop(0, "#e5bb8022");
+    ray.addColorStop(.32, "#b99562");
+    ray.addColorStop(.52, "#f4d3a3");
+    ray.addColorStop(.79, "#b99562");
+    ray.addColorStop(1, "#e5bb8022");
     ctx.save();
-    ctx.shadowColor = "#aa83fe";
+    ctx.shadowColor = "#b9956266";
     ctx.shadowBlur = 21;
     ctx.lineWidth = 3;
     ctx.strokeStyle = ray;
@@ -105,12 +105,12 @@ export function drawSpectrum(canvas, previous, next, output) {
         const pulse = motion.matches ? .5 : .5 + .5 * Math.sin(time / 1100 - i * .54);
         const radius = 2.1 + .8 * pulse;
         const glow = ctx.createRadialGradient(centerX, y, 0, centerX, y, 15 + 4 * pulse);
-        glow.addColorStop(0, "#b0ffeed0");
-        glow.addColorStop(.22, "#9c80ff70");
-        glow.addColorStop(1, "#ae94ff00");
+        glow.addColorStop(0, "#f4d3a399");
+        glow.addColorStop(.22, "#e5bb8055");
+        glow.addColorStop(1, "#e5bb8000");
         ctx.fillStyle = glow;
         ctx.fillRect(centerX - 20, y - 20, 40, 40);
-        ctx.fillStyle = "#d5fff8";
+        ctx.fillStyle = "#f1eee4";
         ctx.beginPath();
         ctx.arc(centerX, y, radius, 0, Math.PI * 2);
         ctx.fill();
@@ -118,14 +118,14 @@ export function drawSpectrum(canvas, previous, next, output) {
     }
     const targetY = yFor(sign * zeros[selected]);
     const labelY = targetY < yStart + 24 ? targetY + 15 : targetY - 15;
-    ctx.strokeStyle = "#a48fffb0";
+    ctx.strokeStyle = "#e5bb8080";
     ctx.beginPath();
     ctx.arc(centerX, targetY, 7, 0, Math.PI * 2);
     ctx.moveTo(centerX + 8, targetY);
     ctx.lineTo(centerX + 42, labelY);
     ctx.lineTo(centerX + 101, labelY);
     ctx.stroke();
-    ctx.fillStyle = "#eee3ff";
+    ctx.fillStyle = "#f1eee4";
     ctx.fillText(`${sign > 0 ? "+" : "−"}${zeros[selected].toFixed(4)}i`, centerX + 45, labelY - 5);
   }
   function loop(time) {

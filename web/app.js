@@ -7,7 +7,7 @@ const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 })[char]);
 const external = (url, label, className = "") =>
   `<a class="${className}" href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(label)}</a>`;
-const laneColors = { analysis: "#8cffe8", arithmetic: "#f9c784", periods: "#ae9aff", galois: "#83b9ff" };
+const laneColors = { analysis: "#bac6af", arithmetic: "#e5bb80", periods: "#c3a8bf", galois: "#9ebac6" };
 const number = n => String(n).padStart(2, "0");
 const query = new URLSearchParams(location.search);
 let language = query.get("lang") === "en" ? "en" : "zh";
@@ -73,7 +73,7 @@ function renderRoute() {
       const title = safe(label(step));
       return `<button class="graph-node" style="--lane:${laneColors[step.lane]};left:${x / width * 100}%;top:${y / height * 100}%" data-step="${step.id}" aria-label="${number(step.order)} ${title}" aria-pressed="false">${number(step.order)}<span class="node-label" aria-hidden="true">${title}</span></button>`;
     }).join("") + "</div>";
-  $("chapters").innerHTML = chapters.map(chapter => `<button class="chapter" type="button" style="--chapter:${chapter.color}" data-step="${chapter.start}" aria-pressed="false"><span class="chapter-glyph" aria-hidden="true">${safe(chapter.glyph)}</span><b>${safe(translate(chapter.title))}</b><small>${safe(translate(chapter.subtitle))}</small></button>`).join("");
+  $("chapters").innerHTML = chapters.map(chapter => `<button class="chapter" type="button" data-step="${chapter.start}" aria-pressed="false"><span class="chapter-glyph" aria-hidden="true">${safe(chapter.glyph)}</span><b>${safe(translate(chapter.title))}</b><small>${safe(translate(chapter.subtitle))}</small></button>`).join("");
   $("legend").innerHTML = Object.entries(laneColors).map(([lane, color]) => `<span><i style="--lane:${color}"></i>${t(lane)}</span>`).join("") +
     `<small>${t("graphHelp")}</small>`;
 }
@@ -107,10 +107,10 @@ function renderChapter(step) {
 
 function renderEvidence(step, citations, lean) {
   const branches = [
-    [t("zhangNote"), "#b3a3ff", external(step.anchor, "§" + step.section + " ↗", "chip") +
+    [t("zhangNote"), "#cbbd9c", external(step.anchor, "§" + step.section + " ↗", "chip") +
       step.noteStatements.map(item => external(item.url, item.label + " · p. " + item.page, "chip")).join("")],
-    [t("leanSources"), "#83b9ff", lean],
-    [t("citedPapers"), "#f9c784", citations.slice(0, 16).map(edge => {
+    [t("leanSources"), "#9ebac6", lean],
+    [t("citedPapers"), "#e5bb80", citations.slice(0, 16).map(edge => {
       const ref = nodes.get(edge.to);
       return `<button type="button" class="chip" data-reference="${safe(ref.tag)}" title="${safe(ref.title)}" aria-label="${safe(ref.tag + ": " + ref.title)}">${safe(ref.tag)}</button>`;
     }).join("")]

@@ -61,7 +61,6 @@ export function createChart({
   root,
   stars,
   lines,
-  grid,
   onStar,
   onOpen,
   onEdge,
@@ -206,12 +205,12 @@ export function createChart({
         style:
           "--edge:" +
           (lit
-            ? "#ffe1a6"
+            ? "#e5bb80"
             : source
               ? a.id === active
                 ? b.color
                 : a.color
-              : "#b8cadd"),
+              : "#8b9487"),
       });
       const dashed = [
         "cites",
@@ -244,17 +243,6 @@ export function createChart({
           ),
         );
       }
-      if (lit && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
-        g.append(
-          svg("circle", { r: 1.9, class: "traveller" }, [
-            svg("animateMotion", {
-              dur: "3.5s",
-              repeatCount: "indefinite",
-              path: d,
-            }),
-          ]),
-        );
-      }
       g.addEventListener("click", () => {
         if (!didDrag) onEdge(e);
       });
@@ -265,7 +253,7 @@ export function createChart({
       .concat(lookup.has(focus) ? [lookup.get(focus)] : []);
     for (const o of ordered) {
       const chosen = o.id === focus,
-        r = chosen ? 6.5 : o.major ? 5.2 : 3.6;
+        r = (chosen ? 5.8 : o.major ? 4.2 : 3) / Math.max(base, .65);
       const g = svg("g", {
         class: "celestial" + (chosen ? " active" : ""),
         transform: `translate(${o.x} ${o.y})`,
@@ -276,29 +264,13 @@ export function createChart({
         style: "--c:" + o.color,
       });
       if (upstream?.size && !upstream.has(o.id)) g.style.opacity = ".4";
-      const flare = chosen ? 26 : o.major ? 16 : 8;
       g.append(
         svg("title", {}, [o.full]),
-        svg("circle", { r: flare * 1.6, fill: o.color, opacity: ".07" }),
-        svg("circle", { r: flare * 1.1, fill: "url(#halo)", class: "halo" }),
-        svg("path", {
-          class: "diffraction",
-          d: `M0,-${flare} L1.4,-1.4 ${flare},0 1.4,1.4 0,${flare} -1.4,1.4 -${flare},0 -1.4,-1.4Z`,
-        }),
         svg("circle", { r, class: "star-core" }),
       );
-      if (chosen) {
-        g.append(
-          svg("circle", { r: 17, class: "reticle" }),
-          svg("circle", {
-            r: 22,
-            class: "reticle pulse",
-            "stroke-dasharray": "12 8 2 8",
-          }),
-        );
-      }
+      if (chosen) g.append(svg("circle", { r: r + 5 / Math.max(base, .65), class: "reticle" }));
       const anchor = o.align || "middle",
-        ty = o.above ? -17 : chosen ? 35 : 23;
+        ty = o.above ? -r - 9 : r + 16;
       const label = svg(
           "text",
           {
@@ -309,10 +281,13 @@ export function createChart({
           },
           [o.short],
         );
+      const fontSize = clamp(12.5 / base, 14, 27);
+      label.classList.add("wrapped-label");
+      label.style.setProperty("--label-size", fontSize + "px");
       g.append(label);
       if (!o.major && !chosen && o.num)
         g.append(svg("text", { x: 8, y: -6, class: "tiny" }, [o.num]));
-      g.append(svg("circle", { class: "hit", r: 15 }));
+      g.append(svg("circle", { class: "hit", r: clamp(15 / base, 16, 30) }));
       g.addEventListener("click", (evt) => {
         if (didDrag) {
           lastTap = null;
@@ -336,68 +311,14 @@ export function createChart({
         }
       });
       stars.append(g);
-      if(source||guides.length){
-        const fontSize=clamp(12/base,13,23);
-        label.classList.add("wrapped-label");
-        label.style.setProperty("--label-size",fontSize+"px");
+      if (source || guides.length) {
         const toEdge=root.clientWidth/base-2*Math.abs(o.x-520)-16;
         const nearby=objects.filter(p=>p.id!==o.id&&Math.abs(p.y-o.y)<fontSize*3.5);
         const width=Math.min(source?218:240,toEdge,...nearby.map(p=>Math.abs(p.x-o.x)-10));
         wrapLabel(label,o.short,Math.max(45,width),fontSize,o.above);
       }
-      if (
-        source &&
-        !chosen &&
-        (changed || reset) &&
-        !matchMedia("(prefers-reduced-motion:reduce)").matches
-      ) {
-        g.animate(
-          [
-            {
-              transform: `translate(${520 + (o.x - 520) * 0.74}px,${252 + (o.y - 252) * 0.74}px)`,
-              opacity: 0.1,
-            },
-            { transform: `translate(${o.x}px,${o.y}px)`, opacity: 1 },
-          ],
-          { duration: 370, easing: "cubic-bezier(.2,.8,.2,1)" },
-        );
-      }
-    }
-    if (
-      source &&
-      (changed || reset) &&
-      !matchMedia("(prefers-reduced-motion:reduce)").matches
-    ) {
-      stars.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 330 });
-      lines.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 430 });
     }
   }
-  const rings = [];
-  for (let i = 0; i < 3; i++)
-    rings.push(
-      svg("ellipse", {
-        cx: 510,
-        cy: 260,
-        rx: 240 + i * 105,
-        ry: 115 + i * 56,
-        transform: "rotate(-17 510 260)",
-        class: i % 2 ? "graticule" : "faint-ring",
-      }),
-    );
-  for (let i = 0; i < 65; i++) {
-    const x = (i * 413 + 13) % 1079,
-      y = (i * 211 + 67) % 533;
-    rings.push(
-      svg("circle", {
-        cx: x,
-        cy: y,
-        r: i % 5 === 0 ? 1.1 : 0.65,
-        fill: "#d5e2ee",
-        opacity: i % 3 === 0 ? 0.65 : 0.35,
-      }),
-    );
-  }
-  grid.replaceChildren(...rings);
   function local(e) {
     const rect = root.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -405,6 +326,7 @@ export function createChart({
   root.addEventListener(
     "wheel",
     (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const p = local(e);
       zoom(Math.exp(-clamp(e.deltaY, -100, 100) * 0.0025), p.x, p.y);
@@ -412,6 +334,7 @@ export function createChart({
     { passive: false },
   );
   root.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
     const p = local(e);
     fingers.set(e.pointerId, p);
     didDrag = false;

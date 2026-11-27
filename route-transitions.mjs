@@ -26,5 +26,5 @@ export const transitions = {
   "scales/bound": ["把选好的尺度代回不等式，读出精简版对充分大 x 的单边余量上界。", "Insert the scales into the inequality to obtain the condensed proof’s one-sided bound for large x."],
   "bound/mellin": ["把素数余量估计带到变换一侧，检查假想零点会造成怎样的极点。", "Carry the remainder estimate to the transform side and examine the pole a putative zero would produce."],
   "mellin/one-sided": ["已知道哪里会出现极点。将它和单边估计合用，排除临界线右侧的零点。", "Combine the pole information with one-sided control to exclude zeros to the right of the critical line."],
-  "one-sided/reflection": ["右半边已无零点。函数方程把左半边可能的零点送到对偶特征的右半边。", "The right half is zero-free. The functional equation sends a putative zero in the left half to the right half for the dual character."],
+  "one-sided/reflection": ["第 22 步用素数误差的上界排除临界带右半边的零点。这个结论也适用于对偶特征。", "Step 22 uses an upper bound on the prime error to rule out zeros in the right half of the critical strip. This also holds for the dual character."],
 };

@@ -11,25 +11,30 @@ if (["#audit", "#library"].includes(location.hash))
   location.replace("./reader.html" + location.search + location.hash);
 
 const $ = (id) => document.getElementById(id);
+const compactScreen = matchMedia("(max-width: 760px)");
 const words = {
   skip: ["跳至星图", "Skip to map"],
   map: ["星图", "Star map"],
   reader: ["阅读室", "Reading room"],
-  search: ["查找星体", "Find a star"],
-  title: ["黎曼证明星图", "The Riemann star atlas"],
-  layers: ["星图图层", "Map layers"],
-  deps: ["证明依赖", "Dependencies"],
-  src: ["定理与来源", "Results & sources"],
+  search: ["查找步骤或来源", "Search"],
+  title: ["黎曼证明星图", "Riemann Proof Atlas"],
+  layers: ["星图视图", "Graph views"],
+  proofNav: ["证明导航", "Proof navigation"],
+  nearby: ["当前步骤", "This step"],
+  overview: ["全图", "Whole proof"],
+  src: ["定理与来源", "Sources"],
   zoomIn: ["放大", "Zoom in"],
   zoomOut: ["缩小", "Zoom out"],
   fit: ["显示全图", "Fit map"],
+  fitShort: ["适应", "Fit"],
+  display: ["显示设置", "Display settings"],
   prev: ["上一页", "Previous page"],
   next: ["下一页", "Next page"],
   chapters: ["章节导航", "Chapters"],
+  chapterPicker: ["章节", "Chapter"],
+  returnMap: ["↑ 回到图", "↑ Back to map"],
   library: ["论文与代码 ↗", "Papers & code ↗"],
   close: ["关闭", "Close"],
-  depsTitle: ["证明星座", "Proof constellation"],
-  srcTitle: ["来源星系", "Source constellation"],
   paper: ["论文与书目", "Publication"],
   note: ["笔记", "Note"],
   step: ["证明步骤", "Proof step"],
@@ -66,16 +71,12 @@ const words = {
     "No stars match. Search the reading room for the full bibliography and code.",
   ],
   hint: [
-    "单击选中 · 双击星体进入来源图 · 点连线看推导",
-    "Click to select · Double-click a star for sources · Click a link for reasoning",
-  ],
-  mobileHint: [
-    "点按选中 · 连点两次进入来源图",
-    "Tap to select · Double-tap for sources",
+    "单击选中 · 双击查看来源 · 点连线看推导",
+    "Click to select · Double-click for sources · Click a line for reasoning",
   ],
   resultLegend: ["编号结果", "Result"],
-  paperLegend: ["出处", "Source"],
-  hot: ["当前星体", "Selected"],
+  paperLegend: ["论文", "Publication"],
+  leanLegend: ["Lean", "Lean"],
   routeLegend: ["推导方向", "Proof flow"],
   noteLink: ["查看笔记页", "Open note page"],
   sourceHint: [
@@ -140,7 +141,7 @@ const shortNames = [
   ["参数平衡", "Scale balance"],
   ["单边界", "One-sided bound"],
   ["Mellin 变换", "Mellin transform"],
-  ["右侧无零点", "Nonvanishing"],
+  ["右侧无零点", "No zeros on the right"],
   ["临界线", "Critical line"],
 ];
 const noteNames = {
@@ -166,14 +167,17 @@ const types = {
   Proposition: "命题",
   Conjecture: "猜想",
 };
+const activeColor = "#e5bb80";
+const proofColor = "#a6aba0";
 const colors = {
-  step: "#8de6de",
-  result: "#ffcb82",
-  method: "#efadbc",
-  reference: "#a8baff",
-  lean: "#9bddae",
-  external: "#9bddae",
-  declaration: "#9bddae",
+  step: "#d1d2c7",
+  result: "#e5bb80",
+  method: "#c3a8bf",
+  note: "#cbbd9c",
+  reference: "#9ebac6",
+  lean: "#a8c3a6",
+  external: "#a8c3a6",
+  declaration: "#a8c3a6",
 };
 const major = new Set([1, 3, 4, 7, 9, 12, 16, 17, 18, 23]);
 const pageSize = 8;
@@ -205,7 +209,8 @@ let graph,
   searchable,
   adj,
   query;
-let nebula = "deep";
+let nebula = "soft";
+let compactEdges = [];
 let trail = [];
 let layout = "follow",
   lens = "note",
@@ -255,7 +260,7 @@ const short = (node) =>
           ? label(node)
           : node.id === "ref:zhang-note"
             ? "Robin Zhang"
-            : node.tag || node.name.split("/").pop();
+            : node.tag || (node.name.endsWith("/Main") ? node.name : node.name.split("/").pop());
 const edgeName = (e) => t(e.relation === "note" ? "noteEdge" : e.relation);
 const other = (e, id) => (e.from === id ? e.to : e.from);
 const isCall = (e) =>
@@ -263,7 +268,6 @@ const isCall = (e) =>
 const chapterOf = (step) =>
   stepsByChapter.findLastIndex((start) => start <= step.order);
 const resultName = (node) => tr(noteNames[node.id.slice(5)]);
-const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 function loadState() {
   query = new URLSearchParams(location.search);
   lang = query.get("lang") === "en" ? "en" : "zh";
@@ -361,6 +365,8 @@ function reader(hash, term = "") {
 function go(id, nextMode = mode, reset = false, requestedLens) {
   if (!nodes.has(id)) return;
   if (!isStep(id)) nextMode = "sources";
+  if (id === starId && nextMode === mode && !edgeSelection && !reset && !requestedLens)
+    return;
   if (nextMode === "dependencies" && id !== stepId) {
     const index = returns.indexOf(id);
     const back = feedEdges.find((e) => e.from === id && e.to === stepId),
@@ -432,7 +438,26 @@ function notePages(details) {
 }
 function setSide(content) {
   $("inspector").innerHTML = content;
-  $("inspector").scrollTop = 0;
+  document.querySelector(".reading-column").scrollTop = 0;
+}
+function focusReading() {
+  const heading = $("step-guide-title") || $("inspector").querySelector("h2");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  const box = heading.getBoundingClientRect();
+  const toolbar = document.querySelector(".compass").getBoundingClientRect();
+  if (box.top < toolbar.bottom || box.bottom + 70 > innerHeight)
+    heading.scrollIntoView({ block: "start" });
+}
+function selectEdge(edge) {
+  if (!edge) return;
+  edgeSelection = edge;
+  save();
+  stepGuide();
+  draw();
+  inspector();
+  focusReading();
 }
 function explainEdge(e) {
   return relationship(e, nodes.get(e.from), nodes.get(e.to), lang, short);
@@ -449,9 +474,7 @@ function routeChoices(id, direction) {
     ? edges.length > 1
       ? say("从这里分支 · 选择一条继续", "Choose a branch to follow")
       : say("沿主线继续", "Continue the proof")
-    : edges.length > 1
-      ? say("在这里汇合的前置结论", "Inputs that meet here")
-      : say("回看前置结论", "Revisit the input");
+    : say("这一步用到了什么", "What this step uses");
   const buttons = edges
     .map((e) => {
       const n = nodes.get(forward ? e.to : e.from);
@@ -459,12 +482,24 @@ function routeChoices(id, direction) {
         !forward && openedInputs.has(e.from + "/" + e.to)
           ? `<small class="seen">${say("已走过", "Visited")}</small>`
           : "";
-      return `<button class="route-hop" data-star="${escape(n.id)}" data-mode="dependencies"><span><small>${num(n.order)}</small> ${escape(short(n))}${seen}<i>${forward ? "→" : "↖"}</i></span><em>${escape(explainEdge(e))}</em></button>`;
+      return `<button class="route-hop" data-star="${escape(n.id)}" data-mode="dependencies"><span><small>${num(n.order)}</small> ${escape(short(n))}${seen}<i aria-hidden="true">${forward ? "→" : "↖"}</i></span><em>${escape(explainEdge(e))}</em></button>`;
     })
     .join("");
-  if (!forward)
-    return `<details class="inputs" ${edges.length > 1 ? "open" : ""}><summary>${heading} · ${edges.length}</summary>${buttons}</details>`;
   return `<section class="route-choices"><h3>${heading}</h3>${buttons}</section>`;
+}
+function stepGuide() {
+  const guide = $("step-guide");
+  guide.hidden = mode !== "dependencies" || Boolean(edgeSelection);
+  if (guide.hidden) {
+    guide.replaceChildren();
+    return;
+  }
+  const step = nodes.get(stepId);
+  guide.innerHTML = `<div class="step-reading">
+    <p class="step-kicker">${escape(say("第 " + step.order + " 步", "Step " + num(step.order)))}</p>
+    <h2 id="step-guide-title" tabindex="-1">${escape(label(step))}</h2>
+    <p>${escape(tr(step.explainer))}</p>
+  </div>${routeChoices(stepId, "back")}`;
 }
 function sourceEntries(id) {
   const available = new Set((adj.get(id) || []).map(lensOf));
@@ -534,7 +569,7 @@ function inspector() {
     mode === "sources" && prior
       ? `<div class="arrival"><small>${say("与阅读路径的关系", "Connection to your route")}</small><p>${escape(enteredBy ? explainEdge(enteredBy) : say("这是单独打开的材料。上方记录了回到主线的位置。", "You opened this material separately. The return point above takes you back to the proof."))}</p></div>`
       : "";
-  const intro = `<div class="instrument"><span>⌖ &nbsp;${escape(key)}</span>${node.kind === "step" ? num(node.order) + " / " + steps.length : ""}</div>${crumb}<h2>${escape(heading)}</h2><p class="explanation">${escape(tr(node.explainer))}</p>`;
+  const intro = `<div class="instrument"><span>${escape(key)}</span></div>${crumb}<h2>${escape(heading)}</h2><p class="explanation">${escape(tr(node.explainer))}</p>`;
   if (mode === "dependencies") {
     const after = feedEdges.some((e) => e.from === stepId);
     const finish = after
@@ -549,10 +584,8 @@ function inspector() {
         last = `<div class="arrival"><small>${escape(short(nodes.get(previousStep)))} → ${escape(short(step))}</small><p>${escape(explainEdge(direct))}</p></div>`;
     }
     setSide(
-      intro +
-        routeChoices(stepId, "forward") +
+      routeChoices(stepId, "forward") +
         finish +
-        routeChoices(stepId, "back") +
         sourceEntries(stepId) +
         last +
         `<details class="math-detail"><summary>${say("查看数学表述", "Show the mathematical statement")}</summary><p>${escape(field(step.output))}</p>${step.formula ? `<div class="selected-formula">${escape(step.formula)}</div>` : ""}</details><div class="actions">${action(`href="${reader("route")}"`, t("read"))}</div>`,
@@ -706,16 +739,16 @@ function navigateToView(params,replace) {
   loadState(); render(true);
 }
 function compass() {
-  $("travel-back").textContent=say("← 上一步","← Go back");
+  $("travel-back").textContent=say("← 上一步","← Back");
   $("travel-back").disabled=!(history.state?.atlasDepth>0 || parentView());
-  $("travel-start").textContent=say("⌖ 全图起点","⌖ Map start");
+  $("travel-start").textContent=say("全图起点","Map start");
   $("travel-start").href="?"+mapStart();
   const step = nodes.get(stepId),
     ch = chapters[chapterOf(step)];
   $("place-label").textContent =
     mode === "sources"
-      ? say("旁支查证 · 主线停在", "Evidence branch · return point")
-      : say("证明主线", "Proof route") + " · " + tr(ch.title);
+      ? say("来源 · 返回位置", "Sources · return point")
+      : tr(ch.title);
   $("place-title").textContent =
     num(step.order) + " / " + steps.length + " · " + short(step);
   $("place-title").title = tr(ch.title) + " · " + label(step);
@@ -728,22 +761,9 @@ function compass() {
     $("resume-rail").innerHTML =
       `<span>${say("正在追溯前置结论", "Tracing an input")}</span>${resume(last)}${last !== root ? resume(root) : ""}`;
   }
-  $("journey-controls").innerHTML =
-    mode === "sources"
-      ? change(
-          stepId,
-          say("返回第 " + step.order + " 步", "Return to step " + step.order),
-          "dependencies",
-        )
-      : [
-          ["follow", say("逐步推导", "Follow the proof")],
-          ["overview", say("全局星图", "Whole map")],
-        ]
-          .map(
-            ([id, txt]) =>
-              `<button data-layout="${id}" aria-pressed="${id === layout}">${escape(txt)}</button>`,
-          )
-          .join("");
+  for (const control of $("journey-controls").querySelectorAll("[data-layout]"))
+    control.setAttribute("aria-pressed", mode === "dependencies" && control.dataset.layout === layout);
+  $("sources").setAttribute("aria-pressed", mode === "sources");
   $("lens-bar").hidden = mode !== "sources";
   if (mode === "sources") {
     const counts = new Map();
@@ -805,7 +825,7 @@ function nearbyModel() {
         short:
           (col === 0 && openedInputs.has(id + "/" + stepId) ? "✓ " : "") +
           short(s),
-        color: id === stepId ? "#ffcd87" : chapters[chapterOf(s)].color,
+        color: id === stepId ? activeColor : proofColor,
       });
     });
   }
@@ -821,9 +841,9 @@ function model() {
         if (upstream.has(s.id))
           for (const e of feedEdges) if (e.to === s.id) upstream.add(e.from);
     }
+    const portrait = portraitPlot();
     const objects = steps.map((s) => {
       const [u, v] = positions[s.order - 1];
-      const portrait = portraitPlot();
       const x = portrait ? 520 + (v - 250) * 0.85 : u,
         y = portrait ? 252 + (u - 520) * 0.46 : v;
       return {
@@ -832,7 +852,7 @@ function model() {
         y,
         short: short(s),
         full: label(s),
-        color: s.id === starId ? "#ffcc84" : chapters[chapterOf(s)].color,
+        color: s.id === starId ? activeColor : proofColor,
         major:
           major.has(s.order) &&
           (!portrait || [1, 3, 7, 12, 17, 23].includes(s.order)),
@@ -853,7 +873,7 @@ function model() {
       id: hub.id,
       x: 520,
       y: 252,
-      color: colors[hub.kind],
+      color: activeColor,
       major: true,
       full: label(hub),
       short: short(hub),
@@ -868,7 +888,7 @@ function model() {
       id: n.id,
       x,
       y,
-      color: colors[n.kind],
+      color: n.id === "ref:zhang-note" ? colors.note : colors[n.kind],
       major: true,
       full: label(n),
       short: short(n),
@@ -877,23 +897,105 @@ function model() {
   });
   return { objects, edges, total };
 }
+function drawCompact(scene) {
+  const overview = mode === "dependencies" && layout === "overview";
+  const chapter = chapterOf(nodes.get(stepId));
+  const picker = $("chapter-picker");
+  $("compact-chapter").hidden = !overview;
+  if (overview) {
+    const options = chapters.map((item, i) => {
+      const end = (stepsByChapter[i + 1] || steps.length + 1) - 1;
+      return `<option value="${escape(item.start)}">${num(stepsByChapter[i])}–${num(end)} · ${escape(tr(item.title))}</option>`;
+    }).join("");
+    if (picker.dataset.lang !== lang) {
+      picker.innerHTML = options;
+      picker.dataset.lang = lang;
+    }
+    picker.value = chapters[chapter].start;
+  }
+  const objects = [...new Map(scene.objects.map((item) => [item.id, item])).values()];
+  const visible = overview
+    ? objects.filter((item) => chapterOf(nodes.get(item.id)) === chapter)
+    : objects;
+  const row = new Map(visible.map((item, i) => [item.id, i]));
+  compactEdges = scene.edges.filter(({ from, to }) => row.has(from) && row.has(to));
+  const height = 52;
+  const track = 48;
+  const y = (id) => row.get(id) * height + height / 2;
+  const hasFocus = (edge) => edge.from === starId || edge.to === starId;
+  const usedLanes = [];
+  const strokes = compactEdges
+    .map((edge) => ({ edge, start: Math.min(y(edge.from), y(edge.to)), end: Math.max(y(edge.from), y(edge.to)) }))
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+    .map(({ edge, start, end }) => {
+      const vacancy = usedLanes.findIndex((last) => last <= start);
+      const lane = vacancy === -1 ? usedLanes.length : vacancy;
+      usedLanes[lane] = end;
+      const x = mode === "sources" ? 22 : Math.max(5, track - 17 - lane * 8);
+      const lit = edgeSelection
+        ? edge === edgeSelection
+        : scene.upstream?.size
+          ? scene.upstream.has(edge.from) && scene.upstream.has(edge.to)
+          : hasFocus(edge);
+      return `<path class="${lit ? "active" : ""}" d="M40 ${y(edge.from)} H${x} V${y(edge.to)} H34" marker-end="url(#compact-arrow)"/>`;
+    }).join("");
+  const dots = visible.map((item) => `<circle cx="40" cy="${y(item.id)}" r="${item.id === starId ? 5 : 3.6}" fill="${item.color}"/>`).join("");
+  const rows = visible.map((item) => {
+    const selected = item.id === starId;
+    const node = nodes.get(item.id);
+    const number = node.kind === "step" ? `<small>${num(node.order)}</small>` : "";
+    const relation = compactEdges.findIndex((edge) => hasFocus(edge) && other(edge, starId) === item.id);
+    const action = selected && mode === "dependencies"
+      ? `<button class="compact-action" data-entry="${chooseLens(stepId)}">${escape(t("src"))} ›</button>`
+      : relation < 0
+        ? ""
+        : `<button class="compact-action" data-compact-edge="${relation}" aria-label="${escape(say("查看关系", "Explain connection") + " · " + compactEdges[relation].label)}">${say("为什么", "Why?")}</button>`;
+    return `<div class="compact-row">
+      <button class="compact-node" data-star="${escape(item.id)}" aria-label="${escape(item.full)}" aria-pressed="${selected}">${number}<span>${escape(item.short)}</span></button>${action}
+    </div>`;
+  }).join("");
+  $("compact-graph").innerHTML = `
+    <svg aria-hidden="true" width="${track}" height="${visible.length * height}" viewBox="0 0 ${track} ${visible.length * height}">
+      <defs><marker id="compact-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="context-stroke"/></marker></defs>
+      <g class="compact-lines">${strokes}</g>${dots}
+    </svg><div class="compact-rows">${rows}</div>`;
+}
 function draw(reset = false) {
   const scene = model();
-  chart.render({
-    ...scene,
-    source: mode === "sources",
-    focus: starId,
-    reset,
-    selectedEdge: edgeSelection,
-  });
+  $("compact-map").hidden = !compactScreen.matches;
+  $("journey-controls").querySelector('[data-layout="overview"]').textContent =
+    compactScreen.matches ? say("按章节", "Chapters") : t("overview");
+  if (compactScreen.matches) drawCompact(scene);
+  else
+    chart.render({
+      ...scene,
+      source: mode === "sources",
+      focus: starId,
+      reset,
+      selectedEdge: edgeSelection,
+    });
   $("pager").hidden = scene.total < 2;
   $("page-num").textContent = page + 1 + " / " + scene.total;
   $("page-prev").disabled = !page;
   $("page-next").disabled = page + 1 >= scene.total;
+  $("legend").innerHTML =
+    mode === "dependencies"
+      ? `<span>${compactScreen.matches ? say("点步骤阅读，点「为什么」看关系", "Tap a step to read it. Tap Why? for the connection.") : t("hint")}</span>`
+      : [
+          [colors.step, "step"],
+          [colors.result, "resultLegend"],
+          [colors.method, "method"],
+          [colors.note, "note"],
+          [colors.reference, "paperLegend"],
+          [colors.lean, "leanLegend"],
+        ]
+          .filter(([c]) => scene.objects.slice(1).some((o) => o.color === c))
+          .map(([c, k]) => `<span><i style="--c:${c}"></i>${t(k)}</span>`)
+          .join("");
 }
 function render(reset = false) {
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
-  document.title = t("title") + " · Riemann Atlas";
+  document.title = t("title");
   document
     .querySelectorAll("[data-word]")
     .forEach((el) => (el.textContent = t(el.dataset.word)));
@@ -906,15 +1008,8 @@ function render(reset = false) {
     "aria-label",
     lang === "en" ? "切换中文" : "Switch to English",
   );
-  for (const key of ["dependencies", "sources"])
-    $(key).setAttribute("aria-pressed", mode === key);
   compass();
-  $("map-title").textContent =
-    mode === "sources"
-      ? t("srcTitle") +
-        " · " +
-        clip(short(nodes.get(stepId)), $("map").clientWidth < 540 ? 14 : 26)
-      : t("depsTitle");
+  stepGuide();
   const groups = new Map();
   if (mode === "sources")
     for (const e of layerEdges())
@@ -953,22 +1048,9 @@ function render(reset = false) {
   $("course").innerHTML = chapters
     .map(
       (ch, i) =>
-        `<button data-chapter="${ch.start}" aria-pressed="${chapterOf(nodes.get(stepId)) === i}"><span class="glyph" aria-hidden="true" style="--c:${ch.color}">${escape(ch.glyph)}</span><span><b>${escape(tr(ch.title))}</b><small>${num(stepsByChapter[i])} — ${num((stepsByChapter[i + 1] || steps.length + 1) - 1)}</small></span></button>`,
+        `<button data-chapter="${ch.start}" aria-pressed="${chapterOf(nodes.get(stepId)) === i}"><span class="glyph" aria-hidden="true">${escape(ch.glyph)}</span><span><b>${escape(tr(ch.title))}</b><small>${num(stepsByChapter[i])}–${num((stepsByChapter[i + 1] || steps.length + 1) - 1)}</small></span></button>`,
     )
     .join("");
-  $("legend").innerHTML =
-    mode === "dependencies"
-      ? `<span><i style="--c:var(--gold)"></i>${t("hot")}</span><span>${t($("map").clientWidth < 540 ? "mobileHint" : "hint")}</span>`
-      : [
-          [colors.step, "step"],
-          [colors.result, "resultLegend"],
-          [colors.method, "method"],
-          [colors.reference, "paperLegend"],
-          [colors.lean, "lean"],
-        ]
-          .filter(([c]) => model().objects.some((o) => o.color === c))
-          .map(([c, k]) => `<span><i style="--c:${c}"></i>${t(k)}</span>`)
-          .join("");
   $("phrase").placeholder = t("searchTip");
   $("finder").setAttribute("aria-label", t("search"));
   draw(reset);
@@ -1054,21 +1136,15 @@ try {
   loadState();
   chart = createChart({
     root: $("universe"),
-    grid: $("sky-grid"),
     stars: $("stars"),
     lines: $("lines"),
     onZoom: (s) => {
       $("zoom").textContent = Math.round(s * 100) + "%";
     },
-    onResize: () => render(),
+    onResize: () => draw(),
     onStar: (id) => go(id),
     onOpen: openStar,
-    onEdge: (e) => {
-      edgeSelection = e;
-      save();
-      draw();
-      inspector();
-    },
+    onEdge: selectEdge,
   });
   for (const e of [...feedEdges, ...sourceEdges])
     Object.defineProperties(e, {
@@ -1083,10 +1159,16 @@ try {
       caption: { get: () => edgeName(e) },
     });
   render(true);
-  for (const m of ["dependencies", "sources"])
-    $(m).onclick = () => {
-      if (mode !== m) go(stepId, m, true);
-    };
+  compactScreen.addEventListener("change", () => draw(true));
+  $("chapter-picker").onchange = () => go($("chapter-picker").value, "dependencies");
+  $("return-map").onclick = (e) => {
+    e.preventDefault();
+    $("map").scrollIntoView({ block: "start" });
+    $("map").focus({ preventScroll: true });
+  };
+  $("sources").onclick = () => {
+    if (mode !== "sources") go(stepId, "sources", true);
+  };
   $("lang").onclick = () => {
     lang = lang === "zh" ? "en" : "zh";
     save(true);
@@ -1128,13 +1210,17 @@ try {
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.compactEdge !== undefined) {
+      selectEdge(compactEdges[Number(b.dataset.compactEdge)]);
+      return;
+    }
+    const fromCompact = b.closest("#compact-graph");
+    const fromReading = b.closest(".reading-column");
     if (b.dataset.star) go(b.dataset.star, b.dataset.mode || mode);
     if (b.dataset.chapter) go(b.dataset.chapter, "dependencies", true);
-    if (b.dataset.layout) {
+    if (b.dataset.layout && (mode === "sources" || layout !== b.dataset.layout)) {
       layout = b.dataset.layout;
-      edgeSelection = null;
-      save();
-      render(true);
+      go(stepId, "dependencies", true);
     }
     if (b.dataset.entry) go(stepId, "sources", true, b.dataset.entry);
     if (b.dataset.lens) {
@@ -1169,18 +1255,9 @@ try {
       save();
       render();
     }
-    if (b.dataset.star || b.dataset.entry || b.dataset.chapter) {
-      if (e.detail === 0) {
-        const heading = $("inspector").querySelector("h2");
-        heading?.setAttribute("tabindex", "-1");
-        heading?.focus({ preventScroll: true });
-      }
-      if (
-        matchMedia("(max-width:700px)").matches &&
-        $("place-title").getBoundingClientRect().bottom < 0
-      )
-        document.querySelector(".compass").scrollIntoView({ block: "start" });
-    }
+    if ((fromReading || fromCompact || e.detail === 0) &&
+        (b.dataset.star || b.dataset.entry || b.dataset.chapter || b.dataset.wire !== undefined || b.id === "dismiss"))
+      focusReading();
   });
   $("travel-back").onclick=()=>{
     if(history.state?.atlasDepth>0) history.back();
@@ -1192,6 +1269,7 @@ try {
     const start=mapStart();
     if(location.search==="?"+start){chart.fit();return;}
     navigateToView(start,false);
+    $("map").scrollIntoView({ block: "nearest" });
   };
   $("find").onclick = openSearch;
   $("close").onclick = () => $("finder").close();

@@ -90,8 +90,8 @@ export const stepReadings = {
     "Suppose a zero lay to the right of the critical line. Its pole would force more growth than the prime-error bound permits. The note concentrates high derivatives on a controlled interval. The condensed Lean proof chooses a quadratic twist and applies a Landau-type criterion to its eventual upper bound."
   ],
   reflection: [
-    "右半边已无零点。若左半边还有零点，函数方程就会在对偶特征的右半边给出一个零点，造成矛盾。非本原特征多出的有限个 Euler 因子在临界带内也不会产生零点。",
-    "The right half is now zero-free. A zero in the left half would give a zero in the right half for the dual character by the functional equation. The extra Euler factors for an imprimitive character introduce no zeros inside the strip."
+    "最后一步用到函数方程。如果临界线 Re(s) = ½ 左侧有零点，对偶特征就会在线右侧有一个零点。这与第 22 步矛盾，所以临界带内的零点只能落在这条线上。",
+    "The final step uses the functional equation. A zero to the left of Re(s) = ½ would force a zero on the right for the dual character. Step 22 rules out that zero, leaving only the critical line."
   ]
 };
 
