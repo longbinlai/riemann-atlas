@@ -14,6 +14,14 @@ export const statementRoles = {
     "素数信号这一步把零点问题改写成素数和的估计问题。命题 1.2 给出要证明的长区间上界，证明该上界的步骤在后面。",
     "Prime signal recasts the zero problem as an estimate on prime sums. Proposition 1.2 states the long-window bound the argument will establish later.",
   ],
+  "6.1": [
+    "参数平衡这一步解释如何让各项误差接近平方根量级。引理 6.1 在固定 x 和给定参数范围下，把主不等式变成这个量级的上界。",
+    "Scale balance explains how the error terms reach the square-root scale. Lemma 6.1 rearranges the main inequality into a bound at that scale for a fixed x under the stated parameter conditions.",
+  ],
+  "6.3": [
+    "命题 6.3 给出可在长区间逐点应用引理 6.1 的参数。这样才能把单点估计拼成命题 1.2 所需的整段区间上界。",
+    "Proposition 6.3 supplies the parameters to apply Lemma 6.1 point by point across a long interval. This lets the pointwise estimates yield the window bound required by Proposition 1.2.",
+  ],
 };
 
 export const paperRoles = {

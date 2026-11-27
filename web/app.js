@@ -148,6 +148,7 @@ function renderStep() {
   if (returnPath.length) back.set("return", returnPath.join(","));
   if (query.get("map") === "sources") back.set("map", "sources");
   if (query.get("star") && selected === query.get("origin")) back.set("star", query.get("star"));
+  if (query.get("via") && selected === query.get("origin")) back.set("via", query.get("via"));
   $("atlas-back").href = "./?" + back;
   $("reader-start").href = "./?lang="+language+"&step=scope&view=overview";
   $("reader-start").textContent = language==="zh"?"全图起点":"Map start";

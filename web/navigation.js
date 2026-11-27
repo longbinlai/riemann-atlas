@@ -133,8 +133,8 @@ export function relationship(edge, a, b, lang, title) {
       return pick(edge.details[0], edge.details[1]);
     case "formalizes-method":
       return pick(
-        "打开「" + B + "」，查看精简版 Lean 如何陈述「" + A + "」。",
-        "Open “" + B + "” to see how the condensed Lean proof states its version of “" + A + "”.",
+        "精简版 Lean 在「" + B + "」中给出了「" + A + "」在这一分支所用的形式。",
+        "“" + B + "” is the Lean statement of the form of “" + A + "” used in this branch.",
       );
     case "cites":
       return pick(

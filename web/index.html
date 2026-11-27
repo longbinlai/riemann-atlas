@@ -16,29 +16,33 @@
     <div class="mast-actions"><a id="reader-nav" href="./reader.html#route" data-word="reader">阅读室</a><button id="find" data-label="search"><span aria-hidden="true">⌕</span><span data-word="search">查找步骤或来源</span></button><button id="lang" aria-label="Switch to English">EN</button></div>
   </header>
   <main>
-    <section class="compass" data-label="proofNav">
+    <section class="compass" data-label="context">
       <div class="compass-place"><small id="place-label"></small><strong id="place-title"></strong></div>
-      <div class="atlas-travel"><button id="travel-back" type="button">← 上一步</button><a id="travel-start" href="./?lang=zh&amp;step=scope&amp;view=overview">全图起点</a></div>
+      <div class="source-location" id="source-location" hidden></div>
     </section>
     <div class="source-route" id="source-route" hidden></div>
     <div class="lens-bar" id="lens-bar" hidden><div id="lens-options"></div><p id="lens-help"></p></div>
     <section class="console">
+      <div class="chart-toolbar">
+        <div id="journey-controls" role="group" data-label="layers">
+          <button data-layout="follow" data-word="nearby" aria-pressed="true">当前步骤</button>
+          <button data-layout="overview" data-word="overview" aria-pressed="false">全图</button>
+          <button id="sources" data-word="src" aria-pressed="false">定理与来源</button>
+        </div>
+        <div class="maptools">
+          <button id="out" data-label="zoomOut">−</button><output id="zoom">100%</output><button id="in" data-label="zoomIn">+</button><button id="fit" data-label="fit" data-word="fitShort">适应</button>
+          <details class="map-settings"><summary data-label="display">⋯</summary>
+            <label><span data-word="nebula">星云浓度</span><select id="nebula"><option value="off" data-word="skyOff">关闭</option><option value="soft" data-word="skySoft" selected>微光</option><option value="deep" data-word="skyDeep">深空</option><option value="vivid" data-word="skyVivid">浓郁</option></select></label>
+          </details>
+        </div>
+        <select id="relations" data-label="relationFilter" hidden></select>
+      </div>
+      <nav class="atlas-travel chart-travel" data-label="proofNav">
+        <button id="travel-back" type="button">← 上一步</button>
+        <a id="travel-start" href="./?lang=zh&amp;step=scope&amp;view=overview">全图起点</a>
+      </nav>
       <div class="viewport" id="map" tabindex="-1" data-label="map">
         <div class="sky" aria-hidden="true"></div>
-        <div class="chart-toolbar">
-          <div id="journey-controls" role="group" data-label="layers">
-            <button data-layout="follow" data-word="nearby" aria-pressed="true">当前步骤</button>
-            <button data-layout="overview" data-word="overview" aria-pressed="false">全图</button>
-            <button id="sources" data-word="src" aria-pressed="false">定理与来源</button>
-          </div>
-          <div class="maptools">
-            <button id="out" data-label="zoomOut">−</button><output id="zoom">100%</output><button id="in" data-label="zoomIn">+</button><button id="fit" data-label="fit" data-word="fitShort">适应</button>
-            <details class="map-settings"><summary data-label="display">⋯</summary>
-              <label><span data-word="nebula">星云浓度</span><select id="nebula"><option value="off" data-word="skyOff">关闭</option><option value="soft" data-word="skySoft" selected>微光</option><option value="deep" data-word="skyDeep">深空</option><option value="vivid" data-word="skyVivid">浓郁</option></select></label>
-            </details>
-          </div>
-          <select id="relations" data-label="relationFilter" hidden></select>
-        </div>
         <svg id="universe" role="group" data-label="map" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker>

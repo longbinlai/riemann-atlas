@@ -12,6 +12,10 @@ if (["#audit", "#library"].includes(location.hash))
   location.replace("./reader.html" + location.search + location.hash);
 
 const $ = (id) => document.getElementById(id);
+const main = document.querySelector("main");
+const compassBar = document.querySelector(".compass");
+const chartToolbar = document.querySelector(".chart-toolbar");
+const chartTravel = document.querySelector(".chart-travel");
 const words = {
   skip: ["跳至星图", "Skip to map"],
   map: ["星图", "Star map"],
@@ -260,6 +264,15 @@ const short = (node) =>
             : node.tag || (node.name.endsWith("/Main") ? node.name : node.name.split("/").pop());
 const edgeName = (e) => t(e.relation === "note" ? "noteEdge" : e.relation);
 const other = (e, id) => (e.from === id ? e.to : e.from);
+const edgeKey = (e) => JSON.stringify([e.from, e.to, e.relation]);
+const linkTo = (node, neighbour) => (adj.get(node) || []).filter((e) => other(e, node) === neighbour);
+function entryLink() {
+  const info = trail.at(-1);
+  const parent = trail.at(-2);
+  if (!parent) return null;
+  const links = linkTo(info.id, parent.id);
+  return info.via ? links.find((e) => edgeKey(e) === info.via) : links.length === 1 ? links[0] : null;
+}
 const isCall = (e) =>
   e.relation === "term-dependency" || e.relation === "compiler-reference";
 const chapterOf = (step) =>
@@ -276,9 +289,18 @@ function loadState() {
       : stepId;
   layout = query.get("view") === "overview" ? "overview" : "follow";
   returns = proofReturnPath(query.get("return"), stepId, feedEdges);
-  trail = history.state?.trail?.filter((id) => nodes.has(id)) || [];
-  if (trail[0] !== stepId || trail.at(-1) !== starId)
-    trail = stepId === starId ? [stepId] : [stepId, starId];
+  trail = (Array.isArray(history.state?.trail) ? history.state.trail : [])
+    .map((item) => typeof item === "string" ? { id: item } : item)
+    .filter((item) => nodes.has(item?.id));
+  if (trail[0]?.id !== stepId || trail.at(-1)?.id !== starId) {
+    trail = [{ id: stepId }];
+    if (starId !== stepId) {
+      const incoming = (adj.get(starId) || []).find((e) => edgeKey(e) === query.get("via"));
+      const parent = incoming && other(incoming, starId);
+      if (parent && parent !== stepId) trail.push({ id: parent });
+      trail.push({ id: starId, via: incoming && edgeKey(incoming) });
+    }
+  }
   page = Math.max(0, parseInt(query.get("page"), 10) || 0);
   edgeSelection = null;
   lens = chooseLens(starId, query.get("lens") || (query.has("rel") ? "all" : ""));
@@ -320,6 +342,9 @@ function save(replace = false) {
     if (starId !== stepId) p.set("star", starId);
     if (page) p.set("page", page);
     p.set("lens", lens);
+    const incoming = entryLink();
+    if (incoming) p.set("via", edgeKey(incoming));
+    Object.assign(trail.at(-1), { lens, page, relationFilter });
   }
   if (mode === "sources" && relationFilter !== "allEdges")
     p.set("rel", relationFilter);
@@ -331,7 +356,7 @@ function save(replace = false) {
   const dest = "?" + p;
   if (location.search !== dest || location.hash)
     history[replace ? "replaceState" : "pushState"](
-      { trail: [...trail], atlasDepth: (history.state?.atlasDepth || 0) + (replace ? 0 : 1) },
+      { trail, atlasDepth: (history.state?.atlasDepth || 0) + (replace ? 0 : 1) },
       "",
       dest,
     );
@@ -345,11 +370,13 @@ function reader(hash, term = "") {
     p.set("origin", stepId);
     p.set("star", starId);
     p.set("lens", lens);
+    const incoming = entryLink();
+    if (incoming) p.set("via", edgeKey(incoming));
   }
   if (term) p.set("q", term);
   return "./reader.html?" + p + "#" + hash;
 }
-function go(id, nextMode = mode, reset = false, requestedLens, traceInput = false) {
+function go(id, nextMode = mode, { reset = false, replace = false, requestedLens, traceInput = false, via } = {}) {
   if (!nodes.has(id)) return;
   if (!isStep(id)) nextMode = "sources";
   if (id === starId && nextMode === mode && !edgeSelection && !reset && !requestedLens)
@@ -367,25 +394,27 @@ function go(id, nextMode = mode, reset = false, requestedLens, traceInput = fals
     stepId = id;
   }
   const oldMode = mode;
-  if (nextMode === "dependencies" || trail[0] !== stepId) trail = [stepId];
-  const earlier = trail.indexOf(id);
-  trail = earlier < 0 ? [...trail, id] : trail.slice(0, earlier + 1);
+  if (oldMode === "sources") Object.assign(trail.at(-1), { lens, page, relationFilter });
+  if (nextMode === "dependencies" || trail[0]?.id !== stepId) trail = [{ id: stepId }];
+  const earlier = trail.findIndex((item) => item.id === id);
+  trail = earlier < 0 ? [...trail, { id, via: via && edgeKey(via) }] : trail.slice(0, earlier + 1);
   starId = nextMode === "dependencies" ? stepId : id;
   mode = nextMode;
   edgeSelection = null;
+  const previousView = mode === "sources" && !requestedLens ? trail.at(-1) : {};
   if (mode === "sources")
-    lens = chooseLens(id, requestedLens || (!isStep(id) ? "all" : oldMode === "sources" ? lens : ""));
-  page = 0;
-  relationFilter = "allEdges";
-  save();
+    lens = chooseLens(id, requestedLens || previousView.lens || (!isStep(id) ? "all" : oldMode === "sources" ? lens : ""));
+  page = previousView.page || 0;
+  relationFilter = previousView.lens === lens ? previousView.relationFilter || "allEdges" : "allEdges";
+  save(replace);
   render(reset);
 }
 function openStar(id) {
   if (mode === "dependencies") {
     if (stepId !== id) go(id, "dependencies");
-    go(id, "sources", true);
-    if ($("map").getBoundingClientRect().top < document.querySelector(".compass").getBoundingClientRect().bottom)
-      $("map").scrollIntoView({ block: "start" });
+    go(id, "sources", { reset: true });
+    if (chartToolbar.getBoundingClientRect().top < compassBar.getBoundingClientRect().bottom)
+      chartToolbar.scrollIntoView({ block: "start" });
   } else go(id);
 }
 const goButton = (id, txt = short(nodes.get(id))) =>
@@ -397,8 +426,8 @@ const external = (url, txt) =>
     `href="${escape(url)}" target="_blank" rel="noopener noreferrer"`,
     txt,
   );
-const change = (id, txt, m) =>
-  `<button class="action" data-star="${escape(id)}" data-mode="${m}">${escape(txt)} <span>→</span></button>`;
+const change = (id, txt, m, via) =>
+  `<button class="action" data-star="${escape(id)}" data-mode="${m}"${via ? ` data-via="${escape(edgeKey(via))}"` : ""}>${escape(txt)} <span>→</span></button>`;
 const pills = (heading, ids) =>
   ids.length
     ? `<div class="inspect-key">${escape(heading)}</div><div class="chips">${ids.map((id) => goButton(id)).join("")}</div>`
@@ -407,6 +436,7 @@ function notePages(details) {
   return [
     ...new Set(details.map((s) => s.match(/^p\. (\d+)/)?.[1]).filter(Boolean)),
   ]
+    .sort((a, b) => Number(a) - Number(b))
     .map((p) =>
       external(graph.noteUrl + "#page=" + p, t("noteLink") + " · " + p),
     )
@@ -416,17 +446,24 @@ function setSide(content) {
   $("inspector").innerHTML = content;
   document.querySelector(".reading-column").scrollTop = 0;
 }
+function syncNavigationOffsets() {
+  main.style.setProperty("--compass-height", compassBar.offsetHeight + "px");
+  main.style.setProperty("--travel-height", chartTravel.offsetHeight + "px");
+}
 function focusReading() {
   const heading = $("relation-title") || $("step-guide-title") || $("inspector").querySelector("h2");
   if (!heading) return;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
-  const detail = heading.closest(".relation-detail") || heading;
+  const detail = heading.closest(".relation-detail, .source-heading") || heading;
   const box = detail.getBoundingClientRect();
-  const toolbar = document.querySelector(".compass").getBoundingClientRect();
+  const toolbar = compassBar.getBoundingClientRect();
+  const travel = chartTravel.getBoundingClientRect();
   const reading = document.querySelector(".reading-column").getBoundingClientRect();
-  if (box.top < Math.max(toolbar.bottom, reading.top) || box.bottom + 70 > Math.min(innerHeight, reading.bottom))
-    detail.scrollIntoView({ block: "nearest" });
+  const mobile = matchMedia("(max-width: 760px)").matches;
+  const visibleTop = mobile && travel.top <= toolbar.bottom + 1 ? travel.bottom : toolbar.bottom;
+  if (box.top < Math.max(visibleTop, reading.top) || box.bottom + 70 > Math.min(innerHeight, reading.bottom))
+    detail.scrollIntoView({ block: mobile ? "start" : "nearest" });
 }
 function selectEdge(edge) {
   if (!edge) return;
@@ -438,24 +475,27 @@ function selectEdge(edge) {
   focusReading();
 }
 function alreadyOnPath(id) {
-  return id !== starId && trail.includes(id);
+  return id !== starId && trail.some((item) => item.id === id);
 }
-function inspectSourceNode(id) {
+function inspectSourceNode(id, exactEdge) {
   const node = nodes.get(id);
   if (mode === "sources" && id !== starId) {
+    const via = exactEdge || filteredEdges()
+      .slice(page * pageSize, (page + 1) * pageSize)
+      .find((candidate) => other(candidate, starId) === id);
     if (alreadyOnPath(id) || node.kind === "reference") {
-      const edge = filteredEdges()
-        .slice(page * pageSize, (page + 1) * pageSize)
-        .find((candidate) => other(candidate, starId) === id);
-      if (edge) {
-        selectEdge(edge);
+      if (via) {
+        selectEdge(via);
         return true;
       }
     }
     if (isStep(id)) {
       go(id, "dependencies");
-      return;
+    } else {
+      go(id, "sources", { via });
     }
+    focusReading();
+    return true;
   }
   go(id);
 }
@@ -468,6 +508,22 @@ function sourceRelation(edge) {
   if (edge.relation === "uses-method" && !incoming) return edgeName(edge);
   if (edge.relation === "uses-method") return say("应用于这一证明步骤", "Applied at this proof step");
   return edgeName(edge);
+}
+const sourceSections = {
+  support: ["陈述、前提与代码", "Statements, inputs and code"],
+  use: ["用到当前结果的地方", "Where this result is used"],
+  original: ["文献与原文", "Publications and original text"],
+  proof: ["对应的证明步骤", "Related proof steps"],
+  visited: ["已在当前路径", "Already on this path"],
+};
+const sectionOrder = Object.keys(sourceSections);
+function sourceSection(edge) {
+  const id = other(edge, starId);
+  if (alreadyOnPath(id)) return "visited";
+  if (isStep(id)) return "proof";
+  if (nodes.get(id).kind === "reference") return "original";
+  if (edge.from === starId && (edge.relation === "used-in" || isCall(edge))) return "use";
+  return "support";
 }
 function explainEdge(e) {
   return relationship(e, nodes.get(e.from), nodes.get(e.to), lang, short);
@@ -546,9 +602,9 @@ function edgeDetails(e, inline = false) {
   const destination = inline ? nodes.get(other(e, starId)) : null;
   const publication = destination?.kind === "reference";
   const otherCitations = publication && !alreadyOnPath(destination.id) &&
-    (adj.get(destination.id) || []).some((link) => !trail.includes(other(link, destination.id)));
+    (adj.get(destination.id) || []).some((link) => !trail.some((item) => item.id === other(link, destination.id)));
   const visit = otherCitations
-    ? change(destination.id, say("查看这份文献的其他关联", "Other connections to this work"), "sources")
+    ? change(destination.id, say("查看这份文献的其他关联", "Other connections to this work"), "sources", e)
     : "";
   const noteLinks = notePages(locs);
   const openMaterial = material && !noteLinks.includes(`href="${escape(material)}"`)
@@ -571,12 +627,12 @@ function inspector() {
     return;
   }
   const rels = adj.get(starId) || [];
-  const prior = trail.at(-2);
-  const enteredBy = prior && rels.find((e) => other(e, starId) === prior);
-  const crumb =
-    mode === "sources" && prior
-      ? `<nav class="trail" aria-label="${say("探索路径", "Exploration path")}"><button class="crumb" data-star="${escape(prior)}">← ${escape(short(nodes.get(prior)))}</button></nav>`
-      : "";
+  const prior = trail.at(-2)?.id;
+  const enteredBy = entryLink();
+  const citedRole = enteredBy?.relation === "cites-result" ? tr(nodes.get(enteredBy.to).role) : "";
+  const locatorLinks = enteredBy ? isCall(enteredBy)
+    ? external(enteredBy.details[0], t("atCall"))
+    : notePages(enteredBy.details) : "";
   const key =
     node.kind === "result"
       ? node.work === "ref:zhang-note"
@@ -596,9 +652,13 @@ function inspector() {
         : label(node);
   const arrived =
     mode === "sources" && prior
-      ? `<div class="arrival"><small>${say("与阅读路径的关系", "Connection to your route")}</small><p>${escape(enteredBy ? explainEdge(enteredBy) : say("这是单独打开的材料。上方记录了回到主线的位置。", "You opened this material separately. The return point above takes you back to the proof."))}</p></div>`
+      ? `<div class="arrival"><h3>${say("为什么连到这里", "Why this is linked")}</h3>
+        <small>${enteredBy ? escape(short(nodes.get(prior)) + " · " + sourceRelation(enteredBy)) : say("单独打开的材料", "Opened directly")}</small>
+        <p>${escape(enteredBy ? explainEdge(enteredBy) : say("可以在下方查看这个条目的关联。顶部记录了证明中的起点。", "The related materials below show the available links. The proof step is marked above."))}</p>
+        ${citedRole ? `<p>${escape(citedRole)}</p>` : ""}
+        ${locatorLinks ? `<div class="actions">${locatorLinks}</div>` : ""}</div>`
       : "";
-  const intro = `<div class="instrument"><span>${escape(key)}</span></div>${crumb}<h2>${escape(heading)}</h2><p class="explanation">${escape(tr(node.explainer))}</p>`;
+  const intro = `<header class="source-heading"><div class="instrument"><span>${escape(key)}</span></div><h2>${escape(heading)}</h2></header>`;
   if (mode === "dependencies") {
     const after = feedEdges.some((e) => e.from === stepId);
     const finish = after
@@ -623,7 +683,9 @@ function inspector() {
         ? step.lean.find((a) => "lean:" + a.name === node.id)?.url || node.url
         : node.url;
   let material = source
-    ? external(source, t("open"))
+    ? locatorLinks.includes(`href="${escape(source)}"`)
+      ? ""
+      : external(source, node.kind === "result" ? say("打开原始陈述", "Open the statement") : t("open"))
     : node.repo
       ? external(node.repo, t("repo"))
       : node.kind === "reference"
@@ -651,6 +713,7 @@ function inspector() {
     const dest = nodes.get(other(edge, starId));
     return !alreadyOnPath(dest.id) && !isStep(dest.id) && dest.kind !== "reference";
   });
+  let previousSection;
   const neighbours =
     visibleConnections
       .map((e, i) => {
@@ -658,10 +721,15 @@ function inspector() {
         const selected = edgeSelection === e;
         const seen = alreadyOnPath(dest.id);
         const preview = seen || dest.kind === "reference";
-        const relation = (seen ? say("已在当前路径 · ", "Already on this path · ") : "") + sourceRelation(e);
+        const section = sourceSection(e);
+        const sectionLabel = previousSection === section ? "" : `<h4>${escape(tr(sourceSections[section]))}</h4>`;
+        previousSection = section;
+        const locator = e.details.find((item) => /^p\. \d/.test(item));
+        const relation = sourceRelation(e) + (locator ? " · " + locator : "");
+        const role = !seen && e.relation === "cites-result" ? tr((nodes.get(e.to)).role) : "";
         const why = preview ? "" :
           `<button class="why-link" data-wire="${start + i}" aria-expanded="${selected}" aria-label="${escape(say("查看关系", "Inspect connection") + " · " + short(dest))}">ⓘ</button>`;
-        return `<div class="neighbour${seen ? " seen" : ""}"><button data-star="${escape(dest.id)}" data-source-neighbour${preview ? ` aria-expanded="${selected}"` : ""}><small>${escape(relation)}</small><b>${escape(short(dest))}</b><i aria-hidden="true">${preview ? "ⓘ" : "›"}</i></button>${why}</div>${selected ? edgeDetails(e, true) : ""}`;
+        return `${sectionLabel}<div class="neighbour${seen ? " seen" : ""}"><button data-star="${escape(dest.id)}" data-source-neighbour="${start + i}"${preview ? ` aria-expanded="${selected}"` : ""}><small>${escape(relation)}</small><b>${escape(short(dest))}</b>${role ? `<span class="source-role">${escape(role)}</span>` : ""}<i aria-hidden="true">${preview ? "ⓘ" : "›"}</i></button>${why}</div>${selected ? edgeDetails(e, true) : ""}`;
       })
       .join("") ||
     `<p>${say("当前图层没有可继续追溯的材料。", "There are no further links on this layer.")}</p>`;
@@ -688,6 +756,7 @@ function inspector() {
   setSide(
     intro +
       arrived +
+      `<section class="source-summary"><h3>${node.kind === "result" ? say("这个结论说什么", "What this states") : say("这个条目的内容", "What this covers")}</h3><p class="explanation">${escape(tr(node.explainer))}</p></section>` +
       proofUse +
       publication +
       bibliographic +
@@ -746,7 +815,7 @@ const layerEdges = () =>
 const filteredEdges = () =>
   layerEdges().filter(
     (e) => relationFilter === "allEdges" || edgeGroup(e) === relationFilter,
-  );
+  ).sort((a, b) => sectionOrder.indexOf(sourceSection(a)) - sectionOrder.indexOf(sourceSection(b)));
 function mapStart() {
   return new URLSearchParams({lang,step:steps[0].id,view:"overview"});
 }
@@ -758,11 +827,11 @@ function parentView() {
     p.delete("edgeFrom"); p.delete("edgeTo"); p.delete("edgeRel"); return p;
   }
   if (mode==="sources" && starId!==stepId) {
-    for (const key of ["star","rel","page","lens"]) p.delete(key);
+    for (const key of ["star","rel","page","lens","via"]) p.delete(key);
     return p;
   }
   if (mode==="sources") {
-    for (const key of ["map","star","lens","rel","page"]) p.delete(key);
+    for (const key of ["map","star","lens","rel","page","via"]) p.delete(key);
     return p;
   }
   const order=nodes.get(stepId).order;
@@ -780,7 +849,11 @@ function navigateToView(params,replace) {
   loadState(); render(true);
 }
 function compass() {
-  $("travel-back").textContent=say("← 上一步","← Back");
+  const parent = mode === "sources" ? nodes.get(trail.at(-2)?.id) : null;
+  $("travel-back").textContent = parent
+    ? say("← 上一层", "← Up one level")
+    : mode === "sources" ? say("← 返回证明", "← Back to proof") : say("← 上一步", "← Back");
+  $("travel-back").title = parent ? say("返回 ", "Return to ") + short(parent) : "";
   $("travel-back").disabled=!(history.state?.atlasDepth>0 || parentView());
   $("travel-start").textContent=say("全图起点","Map start");
   $("travel-start").href="?"+mapStart();
@@ -788,11 +861,20 @@ function compass() {
     ch = chapters[chapterOf(step)];
   $("place-label").textContent =
     mode === "sources"
-      ? say("来源 · 返回位置", "Sources · return point")
+      ? say("证明起点", "Proof step")
       : tr(ch.title);
   $("place-title").textContent =
     num(step.order) + " / " + steps.length + " · " + short(step);
   $("place-title").title = tr(ch.title) + " · " + label(step);
+  const readingLocation = $("source-location");
+  readingLocation.hidden = mode !== "sources" || starId === stepId;
+  if (!readingLocation.hidden) {
+    const current = nodes.get(starId);
+    readingLocation.innerHTML = `<span>${say("在读", "Reading")}</span><strong title="${escape(label(current))}">${escape(short(current))}</strong>
+      <details><summary>${say("来源路径", "Source path")} · ${trail.length - 1}</summary>
+        <ol>${trail.map(({ id }) => `<li${id === starId ? ' aria-current="location"' : ""}>${escape(short(nodes.get(id)))}</li>`).join("")}</ol>
+      </details>`;
+  }
   $("resume-rail").hidden = mode !== "dependencies" || !returns.length;
   if (!$("resume-rail").hidden) {
     const last = nodes.get(returns.at(-1));
@@ -832,6 +914,7 @@ function compass() {
     $("lens-help").textContent = available.length ? tr(lensHints[lens]) : "";
     $("lens-bar").hidden = !available.length;
   }
+  syncNavigationOffsets();
 }
 function portraitPlot() {
   const plot = $("universe");
@@ -886,6 +969,8 @@ function model() {
           for (const e of feedEdges) if (e.to === s.id) upstream.add(e.from);
     }
     const portrait = portraitPlot();
+    const adjacent = new Set([...routeEdges(stepId), ...routeEdges(stepId, true)]
+      .map((edge) => other(edge, stepId)));
     const objects = steps.map((s) => {
       const [x, y] = (portrait ? portraitPositions : positions)[s.order - 1];
       return {
@@ -895,7 +980,7 @@ function model() {
         short: short(s),
         full: label(s),
         color: s.id === starId ? activeColor : proofColor,
-        major: portrait || major.has(s.order),
+        major: portrait || major.has(s.order) || adjacent.has(s.id),
         num: num(s.order),
         above: !portrait && [9, 16, 18].includes(s.order),
       };
@@ -1075,8 +1160,8 @@ function openSearch() {
 function selectSearch(id) {
   if (!id) return;
   $("finder").close();
-  if (!isStep(id)) trail = [stepId];
-  go(id, isStep(id) ? "dependencies" : "sources", true);
+  if (!isStep(id)) trail = [{ id: stepId }];
+  go(id, isStep(id) ? "dependencies" : "sources", { reset: true });
 }
 try {
   const response = await fetch("./graph.json");
@@ -1134,13 +1219,16 @@ try {
       caption: { get: () => edgeName(e) },
     });
   render(true);
+  const navigationObserver = new ResizeObserver(syncNavigationOffsets);
+  navigationObserver.observe(compassBar);
+  navigationObserver.observe(chartTravel);
   $("return-map").onclick = (e) => {
     e.preventDefault();
-    $("map").scrollIntoView({ block: "start" });
+    chartToolbar.scrollIntoView({ block: "start" });
     $("map").focus({ preventScroll: true });
   };
   $("sources").onclick = () => {
-    if (mode !== "sources") go(stepId, "sources", true);
+    if (mode !== "sources") go(stepId, "sources", { reset: true });
   };
   $("lang").onclick = () => {
     lang = lang === "zh" ? "en" : "zh";
@@ -1184,15 +1272,20 @@ try {
     const b = e.target.closest("button");
     if (!b) return;
     const fromReading = b.closest(".reading-column");
-    if (b.hasAttribute("data-source-neighbour")) inspectSourceNode(b.dataset.star);
-    else if (b.dataset.star)
-      go(b.dataset.star, b.dataset.mode || mode, false, undefined, b.hasAttribute("data-input"));
-    if (b.dataset.chapter) go(b.dataset.chapter, "dependencies", true);
+    if (b.hasAttribute("data-source-neighbour")) {
+      inspectSourceNode(b.dataset.star, filteredEdges()[Number(b.dataset.sourceNeighbour)]);
+      return;
+    }
+    if (b.dataset.star) go(b.dataset.star, b.dataset.mode || mode, {
+      traceInput: b.hasAttribute("data-input"),
+      via: b.dataset.via && (adj.get(starId) || []).find((edge) => edgeKey(edge) === b.dataset.via),
+    });
+    if (b.dataset.chapter) go(b.dataset.chapter, "dependencies", { reset: true });
     if (b.dataset.layout && (mode === "sources" || layout !== b.dataset.layout)) {
       layout = b.dataset.layout;
-      go(stepId, "dependencies", true);
+      go(stepId, "dependencies", { reset: true });
     }
-    if (b.dataset.entry) go(stepId, "sources", true, b.dataset.entry);
+    if (b.dataset.entry) go(stepId, "sources", { reset: true, requestedLens: b.dataset.entry });
     if (b.dataset.lens) {
       lens = b.dataset.lens;
       relationFilter = "allEdges";
@@ -1228,6 +1321,13 @@ try {
       focusReading();
   });
   $("travel-back").onclick=()=>{
+    if (mode === "sources") {
+      const parent = trail.at(-2);
+      if (parent) go(parent.id, "sources", { replace: true });
+      else go(stepId, "dependencies", { reset: true, replace: true });
+      focusReading();
+      return;
+    }
     if(history.state?.atlasDepth>0) history.back();
     else { const parent=parentView(); if(parent) navigateToView(parent,true); }
   };
@@ -1235,9 +1335,9 @@ try {
     if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
     const start=mapStart();
-    if(location.search==="?"+start){chart.fit();return;}
-    navigateToView(start,false);
-    $("map").scrollIntoView({ block: "nearest" });
+    if (location.search === "?" + start) chart.fit();
+    else navigateToView(start, false);
+    chartToolbar.scrollIntoView({ block: "start" });
   };
   $("find").onclick = openSearch;
   $("close").onclick = () => $("finder").close();

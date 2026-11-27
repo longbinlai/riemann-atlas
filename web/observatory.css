@@ -85,12 +85,13 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 
 .compass {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 4;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 6px 6px 0 0;
@@ -99,7 +100,50 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 .compass-place { min-width: 0; display: flex; align-items: baseline; gap: 12px; }
 .compass-place small { color: var(--muted); font-size: 13px; }
 .compass-place strong { font-weight: 580; font-size: 14px; }
+.source-location {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 0 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.source-location strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+}
+.source-location details { position: relative; flex: none; margin-inline-start: auto; }
+.source-location summary { cursor: pointer; white-space: nowrap; color: #b9cfdb; }
+.source-location ol {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(320px, 85vw);
+  max-height: 46svh;
+  overflow: auto;
+  margin: 6px 0;
+  padding: 8px 12px 8px 34px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+}
+.source-location li { padding: 3px 0; overflow-wrap: anywhere; }
+.source-location [aria-current] { color: var(--ink); font-weight: 600; }
 .atlas-travel { gap: 7px; flex: none; }
+.chart-travel {
+  z-index: 2;
+  position: sticky;
+  top: var(--compass-height, 44px);
+  padding: 4px 12px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
 .atlas-travel :is(button, a) {
   display: inline-flex;
   align-items: center;
@@ -159,6 +203,7 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 .console {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 440px);
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: clamp(480px, 68svh, 740px);
   border: 1px solid var(--line);
   border-top: 0;
@@ -168,7 +213,7 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
   isolation: isolate;
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
   background: var(--board);
@@ -204,7 +249,12 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
   padding: 6px 12px;
   background: #191c19;
 }
-.chart-toolbar { border-bottom: 1px solid #353a33; }
+.chart-toolbar {
+  position: relative;
+  z-index: 3;
+  border-bottom: 1px solid #353a33;
+  scroll-margin-top: calc(var(--compass-height, 44px) + 4px);
+}
 .chart-footer { border-top: 1px solid #353a33; }
 #journey-controls, .maptools, .pager { display: flex; align-items: center; gap: 1px; }
 #journey-controls { min-width: 0; gap: 4px; }
@@ -292,6 +342,8 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 .route-guide { font: 500 17px var(--sans); fill: var(--muted); }
 
 .reading-column {
+  grid-column: 2;
+  grid-row: 1 / -1;
   min-width: 0;
   min-height: 0;
   background: var(--sheet);
@@ -312,7 +364,7 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
   overflow-wrap: anywhere;
 }
 .step-reading h2:focus, #inspector h2:focus { outline: none; }
-.reading-column h2, #map { scroll-margin-top: 70px; }
+.reading-column h2, .source-heading, #map { scroll-margin-top: 70px; }
 .step-reading p, #inspector p { margin: 0 0 14px; color: var(--muted); overflow-wrap: anywhere; }
 .step-reading > p:last-child, #inspector .explanation { color: var(--ink); font-size: 15px; }
 .instrument { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -343,7 +395,7 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 .method-links > span { color: var(--muted); font-size: 13px; font-weight: 600; }
 .route-hop i, .neighbour i { margin-inline-start: auto; color: var(--accent); font-style: normal; }
 .route-hop em { display: block; color: var(--muted); font: 14px/1.5 var(--sans); margin-top: 3px; }
-.actions, .chips, .trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 7px 0; }
+.actions, .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 7px 0; }
 .action, .finish-route, .chips button {
   display: inline-flex;
   align-items: center;
@@ -357,8 +409,13 @@ button:not(:disabled):hover, a:hover, summary:hover { color: var(--accent); }
 }
 .action:hover, .finish-route:hover, .chips button:hover, .evidence-entries button:hover { background: var(--hover); }
 .finish-route { color: var(--accent); }
-.trail { font-size: 13px; color: var(--muted); }
 .arrival, .citation-work, .selected-formula { border-left: 2px solid #74624a; padding-inline-start: 10px; }
+.arrival h3, .source-summary h3, .neighbours h4 { margin: 0 0 5px; color: var(--muted); font-size: 13px; }
+.arrival { border-color: #91a6b7; }
+.arrival small { color: #b9cfdb; }
+.arrival .actions:empty { display: none; }
+.neighbours h4 { margin-top: 12px; }
+.source-role { grid-column: 1; color: var(--muted); font-size: 12px; }
 .arrival p, .citation-work { font-size: 13px; }
 .citation-work small { display: block; margin-bottom: 3px; }
 .formal-name, .selected-formula { display: block; font: 13px/1.55 var(--mono); color: var(--accent); overflow-wrap: anywhere; }
@@ -433,6 +490,9 @@ dialog::backdrop { background: #101311c7; }
   .course { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
+  :is(#map, .reading-column h2, .source-heading, .relation-detail) {
+    scroll-margin-top: calc(var(--compass-height, 44px) + var(--travel-height, 45px) + 12px);
+  }
   html { scrollbar-gutter: auto; }
   .mast { min-height: 57px; }
   .mast-actions, .mast-actions button { gap: 9px; }
@@ -446,9 +506,10 @@ dialog::backdrop { background: #101311c7; }
   .compass-place > :is(small, strong) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .compass-place strong { font-size: 13px; }
   .atlas-travel { gap: 4px; }
+  .chart-travel { padding-inline: 6px; }
   .atlas-travel :is(button, a) { min-height: 36px; padding-inline: 6px; font-size: 12px; }
   .console { display: block; height: auto; }
-  .viewport { grid-template-rows: auto auto auto; height: auto; }
+  .viewport { grid-template-rows: auto auto; height: auto; }
   #universe { height: clamp(400px, 113vw, 500px); }
   #return-map {
     display: inline-flex;

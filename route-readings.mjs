@@ -145,8 +145,8 @@ export const noteReadings = {
     "For the specified finite set of exceptional indices, choose an interval [Y,Y²]. Throughout it, every exceptional index j small enough to enter the calculation already satisfies the stronger bound j≤x^η. The later estimates can then hold across the whole interval."
   ],
   "note:6.1": [
-    "此时各项几何和算术代价已进入同一个不等式。只要参数落在 §6.1 指定的范围，整理各项就得到 Z 的上界，其指数随 ε 变小而趋近 1/2。命题 6.3 负责让这些参数条件真正成立。",
-    "The geometric and arithmetic costs have now entered a single inequality. When the parameters meet the bounds in §6.1, rearranging gives an upper bound on Z whose exponent approaches 1/2 as ε shrinks. Proposition 6.3 supplies the required parameters."
+    "固定一个 x。Z 是从组合素数和 𝒢ψ(x) 中扣掉额外特征贡献的上界后得到的量。在 §6.1 的参数范围内，引理把式 (6.1) 整理成 Z 的近平方根量级上界。命题 6.3 保证可以在所需的长区间上逐点选到这些参数。",
+    "Fix x. Here Z is the combined prime sum 𝒢ψ(x) after subtracting a bound for the contribution of the additional characters. Under the parameter conditions in §6.1, the lemma turns (6.1) into a near-square-root bound for Z. Proposition 6.3 supplies those parameters at every x in the required window."
   ],
   "note:6.3": [
     "先为给定特征固定一个常数 C。对每个足够小的 ε，都能在任意远处找到长区间，使其中每个 x 都可选到满足引理 6.1 的参数。逐点使用该引理并加回其他特征的修正项，就得到命题 1.2。",
